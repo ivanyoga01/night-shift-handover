@@ -6,6 +6,9 @@ done the step.
 Before you start: open the browser view and keep `docs/assessment/data` open for comparison.
 Steps 11, 13 and 15 need the local service; the README lists the commands.
 
+Ivan ran the steps and decided each result. The second AI session wrote the results down in English from what Ivan
+reported.
+
 | # | Step | Expected result | Actual result | Pass or fail | Tester | Date |
 | --- | --- | --- | --- | --- | --- | --- |
 | 1 | Choose the morning of 29 May 2026 and generate | A handover for 29 May appears, with the date visible | The handover for 29 May appeared, with its date | Pass | Ivan | 2026-12-31 |
@@ -23,7 +26,7 @@ Steps 11, 13 and 15 need the local service; the README lists the commands.
 | 13 | Send the empty feed from the brief with the documented command | The response warns that no input was received | Sent with Bruno: no items, and the warning "No input received; verify the feed." | Pass | Ivan | 2026-12-31 |
 | 14 | Generate 30 May twice | The same facts, priorities and proposed actions appear | Generated twice, and both were the same | Pass | Ivan | 2026-12-31 |
 | 15 | Open an item whose source contains HTML, using the documented test feed | The tags appear as plain text and nothing runs | The item for room 401 showed the b, script and img tags as plain text. Nothing ran | Pass | Ivan | 2026-12-31 |
-| 16 | Run the sample `curl` against the public URL | A handover for the requested morning is returned | | | | |
+| 16 | Run the sample `curl` against the public URL | A handover for the requested morning is returned | Ran the two lines from the README in PowerShell against https://handover.ivan-yoga.my.id. The handover for 30 May came back with 19 items: 7 act, 5 pending, 7 FYI | Pass | Ivan | 2026-12-31 |
 | 17 | On 30 May, read the passport item | All four rooms are overdue. The deadline for 207, 210 and 211 is called the latest possible one, because their check-in times are not recorded | Overdue for all four rooms. For 207, 210 and 211: "29 May 02:05 at the latest", check-in times not recorded | Pass | Ivan | 2026-12-31 |
 | 18 | On 29 May, read the items for passports, room 205 and room 301 | No 48-hour deadline is mentioned. Room 205 is in the act group. Room 301 is pending and says no follow-up is recorded | No 48-hour deadline. 205 is in the act group. 301 is pending and says that no follow-up is recorded | Pass | Ivan | 2026-12-31 |
 
@@ -45,4 +48,4 @@ Not in the plan above. Run by Ivan against the local service.
 | --- | --- |
 | Would you trust this at 07:00? | Yes, to decide what to do first. I would still open the original text before acting on money, passports or a guest |
 | Problems found | 1. The first request for 30 May failed because Gemini was overloaded; "Try again" worked, and one automatic retry was added later. 2. The leak near 215, resolved that night, was only visible after opening the FYI group; a "Resolved tonight" line was added later. 3. Validation messages did not say which rule was broken; the wording was changed, and the retest passed |
-| Tester and date | Ivan, 2026-12-31. Step 16 is still open |
+| Tester and date | Ivan, 2026-12-31 |
