@@ -14,9 +14,11 @@
     "dev:fake": "tsx watch scripts/start-fake.ts",
     "test": "vitest run",
     "test:unit": "vitest run tests/unit",
-    "test:e2e": "vitest run tests/e2e"
+    "test:e2e": "vitest run tests/e2e",
+    "check:live": "tsx --env-file-if-exists=.env scripts/check-live.ts"
   },
   "dependencies": {
+    "@google/genai": "^3.12.0",
     "express": "^5.3.0",
     "winston": "^3.19.0",
     "zod": "^4.6.7"

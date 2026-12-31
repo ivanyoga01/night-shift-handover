@@ -1,19 +1,27 @@
 import { HttpError } from '../common/http-error.js';
-import type { Entry, Handover, HandoverItem, HandoverRequest, ModelClient, ProseFact, ProseSection } from '../common/types.js';
+import type { Entry, Handover, HandoverItem, HandoverRequest, ModelClient, ProseSection } from '../common/types.js';
+import { logger } from '../logger.js';
 import { describeThread } from './describe-thread.js';
+import { groundExtraction } from './extraction.js';
 import { addDays, formatDate, nightWindow } from './night-window.js';
 import { normaliseEvents } from './normalise-events.js';
-import { factsToEntries, splitProse } from './normalise-prose.js';
+import { splitProse } from './normalise-prose.js';
 import { buildThreads } from './threads.js';
 
 const PRIORITY_RANK = { act: 0, pending: 1, fyi: 2 } as const;
 const STATE_RANK = { new_tonight: 0, still_open: 1, newly_resolved: 2, resolved_earlier: 3 } as const;
 
-const extract = async (model: ModelClient, sections: ProseSection[]): Promise<ProseFact[]> => {
+const readLog = async (input: HandoverRequest, model: ModelClient, sections: ProseSection[]) => {
+  if (sections.length === 0) return { entries: [], warnings: [] };
+  const context = { hotelId: input.hotel.id, morningDate: input.morningDate };
   try {
-    return await model.extractFacts(sections);
-  } catch {
-    // The cause can contain log text, so it must not reach the caller.
+    const result = groundExtraction(await model.extract(sections), sections, input.morningDate);
+    if (result.rejected.length > 0) logger.warn('model output rejected', { ...context, reasons: result.rejected });
+    return result;
+  } catch (cause) {
+    // The cause can contain log text, so only its class and status are kept.
+    const { name, status } = (cause ?? {}) as { name?: string; status?: unknown };
+    logger.error('log extraction failed', { ...context, cause: name, upstreamStatus: typeof status === 'number' ? status : undefined });
     throw new HttpError('The free-text log could not be processed. Try again.', 502, 'MODEL_FAILED');
   }
 };
@@ -39,20 +47,23 @@ export const generateHandover = async (input: HandoverRequest, model: ModelClien
   const { end } = nightWindow(morningDate, timezone);
   const structured = normaliseEvents(input.events.filter((e) => Date.parse(e.timestamp) <= end), timezone);
   const prose = splitProse(input.proseText, morningDate);
-  const facts = prose.sections.length > 0 ? await extract(model, prose.sections) : [];
-  const logged = factsToEntries(facts, prose.sections);
+  const logged = await readLog(input, model, prose.sections);
 
   const time = (e: Entry) => e.at ?? nightWindow(e.morning, timezone).end;
-  const entries = [...structured.entries, ...logged.entries]
+  const undated = logged.entries.filter((e) => e.undated);
+  const entries = [...structured.entries, ...logged.entries.filter((e) => !e.undated)]
     .sort((a, b) => time(a) - time(b) || a.sourceId.localeCompare(b.sourceId, 'en', { numeric: true }));
   const ctx = { entries, morning: morningDate, timezone };
 
-  const items = buildThreads(entries, timezone)
-    .map((thread) => describeThread(thread, ctx))
+  // Undated entries get their own threads: without a date they must not close or reopen a dated matter.
+  const items = [
+    ...buildThreads(entries, timezone).map((thread) => describeThread(thread, ctx)),
+    ...buildThreads(undated, timezone).map((thread) => describeThread(thread, { ...ctx, entries: undated })),
+  ]
     .filter((item): item is HandoverItem => item !== null)
     .sort((a, b) => PRIORITY_RANK[a.priority] - PRIORITY_RANK[b.priority] || STATE_RANK[a.state] - STATE_RANK[b.state]);
 
-  const texts = new Map(entries.map((e) => [e.sourceId, e.sourceText]));
+  const texts = new Map([...entries, ...undated].map((e) => [e.sourceId, e.sourceText]));
   const sources = Object.fromEntries(
     [...new Set(items.flatMap((i) => i.refs))].map((ref) => [ref, { text: texts.get(ref)! }]),
   );
