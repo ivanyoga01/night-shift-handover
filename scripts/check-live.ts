@@ -24,8 +24,12 @@ const compare = async (morning: string, rows: Row[]): Promise<number> => {
     const [item] = left.splice(index, 1);
     if (item!.state !== row.state) report(`${row.thread}: state ${item!.state}, expected ${row.state}`);
     if (item!.priority !== row.priority) report(`${row.thread}: priority ${item!.priority}, expected ${row.priority}`);
-    for (const p of row.says) if (!p.test(item!.text)) report(`${row.thread}: text does not match ${p}\n       ${item!.text}`);
-    for (const p of row.never ?? []) if (p.test(item!.text)) report(`${row.thread}: text must not match ${p}\n       ${item!.text}`);
+    if (item!.rooms.join() !== row.rooms.join()) report(`${row.thread}: rooms ${item!.rooms.join() || 'none'}, expected ${row.rooms.join() || 'none'}`);
+    if (item!.text.length > 250) report(`${row.thread}: text has ${item!.text.length} characters`);
+    const everything = [item!.text, ...item!.flags].join(' ');
+    for (const p of row.says) if (!p.test(everything)) report(`${row.thread}: does not mention ${p}\n       ${everything}`);
+    for (const p of row.inText ?? []) if (!p.test(item!.text)) report(`${row.thread}: text does not mention ${p}\n       ${item!.text}`);
+    for (const p of row.never ?? []) if (p.test(everything)) report(`${row.thread}: must not mention ${p}\n       ${everything}`);
   }
   for (const item of left) report(`unexpected item [${item.priority}/${item.state}] ${item.text}\n       evidence ${evidenceOf(item, body).join()}`);
   for (const warning of body.warnings) console.log(`  warning: ${warning}`);

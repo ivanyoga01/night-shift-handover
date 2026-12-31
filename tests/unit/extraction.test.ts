@@ -14,21 +14,21 @@ const all = { dates: [], chatter: [] };
 
 describe('grounding check', () => {
   it('accepts a verbatim quote and uses it as the source text', () => {
-    const { entries } = ground({ ...all, facts: [fact('402 客人投诉噪音，已经处理。', { rooms: ['402'], summary: 'Noise complaint in 402, handled.' })] });
+    const { entries } = ground({ ...all, facts: [fact('402 客人投诉噪音，已经处理。', { affectedRooms: ['402'], summary: 'Noise complaint in 402, handled.' })] });
     expect(entries.find((e) => !e.unread)).toMatchObject({ sourceText: '402 客人投诉噪音，已经处理。', rooms: ['402'], morning: '2026-05-28' });
   });
 
   it('tolerates different whitespace but returns the original characters', () => {
-    const { entries } = ground({ ...all, facts: [fact('401 tap broken, called the plumber twice.', { rooms: ['401'] })] });
+    const { entries } = ground({ ...all, facts: [fact('401 tap broken, called the plumber twice.', { affectedRooms: ['401'] })] });
     expect(entries[0]!.sourceText).toBe('401 tap broken, called   the plumber\n  twice.');
   });
 
   it.each([
-    ['an invented quote', fact('404 window smashed', { rooms: ['404'] }), 'quote_not_found'],
+    ['an invented quote', fact('404 window smashed', { affectedRooms: ['404'] }), 'quote_not_found'],
     ['a changed word', fact('401 tap repaired'), 'quote_not_found'],
     ['an empty quote', fact('  '), 'quote_not_found'],
-    ['a number that is not in the quote', fact('Fee of SGD 75 discussed with 403.', { rooms: ['403'], summary: 'Fee of SGD 750 agreed.' }), 'number_not_in_quote'],
-    ['a room that is not in the quote', fact('Fee of SGD 75 discussed with 403.', { rooms: ['430'] }), 'room_not_in_quote'],
+    ['a number that is not in the quote', fact('Fee of SGD 75 discussed with 403.', { affectedRooms: ['403'], summary: 'Fee of SGD 750 agreed.' }), 'number_not_in_quote'],
+    ['a room that is not in the quote', fact('Fee of SGD 75 discussed with 403.', { affectedRooms: ['430'] }), 'room_not_in_quote'],
   ])('rejects %s', (_name, bad, reason) => {
     const { entries, rejected, warnings } = ground({ ...all, facts: [bad] });
     expect(rejected).toContain(reason);
@@ -38,7 +38,7 @@ describe('grounding check', () => {
 
   it('accepts a room that only the subheading names, and shows the subheading as evidence', () => {
     const s = section({ text: '### Room 512\n- Tap broken.' });
-    const { entries } = ground({ ...all, facts: [fact('Tap broken.', { rooms: ['512'] })] }, s);
+    const { entries } = ground({ ...all, facts: [fact('Tap broken.', { affectedRooms: ['512'] })] }, s);
     expect(entries[0]).toMatchObject({ rooms: ['512'], sourceText: '### Room 512\n- Tap broken.' });
   });
 });
@@ -50,7 +50,7 @@ describe('coverage check', () => {
   });
 
   it('warns about a sentence that is left out of a covered line', () => {
-    const { warnings } = ground({ ...all, facts: [fact('Fee of SGD 75 discussed with 403.', { rooms: ['403'] })] });
+    const { warnings } = ground({ ...all, facts: [fact('Fee of SGD 75 discussed with 403.', { affectedRooms: ['403'] })] });
     expect(warnings.join()).toContain('The guest also left a bag.');
   });
 
@@ -63,7 +63,7 @@ describe('coverage check', () => {
 
 describe('dates proposed by the model', () => {
   const undated = section({ morning: null, heading: '## Nuit du 27 au 28 mai', text: '- Robinet cassé 401.' });
-  const facts = [fact('Robinet cassé 401.', { rooms: ['401'] })];
+  const facts = [fact('Robinet cassé 401.', { affectedRooms: ['401'] })];
   const run = (date: object, s = undated, morning = '2026-05-30') => ground({ facts, chatter: [], dates: [{ section: 1, ...date }] }, s, morning).entries;
 
   it('accepts a date when the quote is in the log and holds its numbers', () => {

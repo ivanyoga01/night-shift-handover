@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { HotelEvent } from '../../src/common/types.js';
+import type { HandoverItem, HotelEvent } from '../../src/common/types.js';
 import { generateHandover } from '../../src/services/handover.js';
 import { DownModel } from '../support/fake-model.js';
 
@@ -10,6 +10,9 @@ const ev = (timestamp: string, type: string, room: string | null, description: s
   ({ id: `x${++n}`, timestamp: `${timestamp}:00-05:00`, type, room, guest, description, status });
 const run = (events: HotelEvent[], morningDate: string) =>
   generateHandover({ hotel, events, proseText: '', morningDate }, new DownModel());
+
+/** Deadline details can be in the text or in the flags. */
+const everything = (item: HandoverItem | undefined) => [item!.text, ...item!.flags].join(' ');
 
 describe('reconciliation on an invented feed', () => {
   it('moves one thread through new, still open, newly resolved, resolved earlier and gone', async () => {
@@ -75,8 +78,8 @@ describe('reconciliation on an invented feed', () => {
       ev('2027-02-02T00:30', 'compliance', null, 'Passport not scanned for room 12.', 'unresolved'),
       ev('2027-02-03T01:00', 'compliance', null, 'Rooms 11 and 12 still not submitted. Reporting deadline is 24 hours from check-in.', 'unresolved'),
     ];
-    expect((await run(events, '2027-02-02')).items[0]!.text).not.toMatch(/deadline/i);
-    const text = (await run(events, '2027-02-03')).items[0]!.text;
+    expect(everything((await run(events, '2027-02-02')).items[0])).not.toMatch(/deadline/i);
+    const text = everything((await run(events, '2027-02-03')).items[0]);
     expect(text).toMatch(/room 11 by 2 Feb 20:00/i);
     expect(text).toMatch(/room 12 no later than 3 Feb 00:30/i);
     expect(text).toMatch(/latest possible/i);
@@ -86,8 +89,8 @@ describe('reconciliation on an invented feed', () => {
     const { items } = await run([
       ev('2027-02-01T23:30', 'compliance', '11', 'Passport not scanned. Reporting deadline is 48 hours from check-in.', 'unresolved'),
     ], '2027-02-02');
-    expect(items[0]!.text).not.toMatch(/overdue/i);
-    expect(items[0]!.text).toMatch(/3 Feb 23:30/);
+    expect(everything(items[0])).not.toMatch(/overdue/i);
+    expect(everything(items[0])).toMatch(/3 Feb 23:30/);
   });
 
   it('acts on a scheduled repair only from the scheduled day', async () => {
@@ -184,6 +187,19 @@ describe('reconciliation on an invented feed', () => {
 
   it.each(['Rp 300000', 'Rp300.000', 'USD 80', '$80', '€ 75.50'])('recognises %s as a recorded amount', async (amount) => {
     const { items } = await run([ev(DAY1, 'deposit_issue', '401', `Deposit of ${amount} not paid.`, 'unresolved')], '2027-02-02');
-    expect(items[0]!.text).not.toMatch(/amount is not recorded/i);
+    expect(everything(items[0])).not.toMatch(/amount is not recorded/i);
+  });
+
+  it('reads only the affected room when an event without a room field also names a refuge room', async () => {
+    const { items } = await run([ev(DAY1, 'maintenance', null, 'Aircon not cooling in room 401. Guest moved to room 402.', 'unresolved')], '2027-02-02');
+    expect(items[0]!.rooms).toEqual(['401']);
+  });
+
+  it('leaves out a long sentence instead of cutting it', async () => {
+    const long = `The ${'very '.repeat(60)}long story about the television has no full stop until here.`;
+    const { items } = await run([ev(DAY1, 'maintenance', '401', long, 'unresolved')], '2027-02-02');
+    expect(items[0]!.text.length).toBeLessThanOrEqual(250);
+    expect(items[0]!.text).toMatch(/details are in the source\.$/i);
+    expect(items[0]!.flags.join()).toContain(long);
   });
 });
