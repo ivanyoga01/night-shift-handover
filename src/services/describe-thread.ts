@@ -39,7 +39,7 @@ const ACTION: Partial<Record<Topic, string>> = {
 const MONEY: ReadonlySet<Topic> = new Set<Topic>(['deposit', 'no_show_charge', 'damage']);
 const LEAVES_WITH_GUEST: ReadonlySet<Topic> = new Set<Topic>(['deposit', 'occupancy']);
 const NEEDS_LOCATION: ReadonlySet<Topic> = new Set<Topic>(['complaint', 'wifi', 'noise']);
-const AMOUNT = /\b[A-Z]{3}\s?\d[\d,.]*\d|\b[A-Z]{3}\s?\d/g;
+const AMOUNT = /(?:\b[A-Z]{3}|\bRp\.?|[$€£¥])\s?\d(?:[\d.,]*\d)?/g;
 
 const plural = (rooms: string[]) => (rooms.length > 1 ? 'rooms' : 'room');
 const night = (entry: Entry) => (entry.undated ? 'undated log' : `night to ${formatDate(entry.morning)}`);

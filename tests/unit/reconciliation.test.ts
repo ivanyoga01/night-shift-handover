@@ -181,4 +181,9 @@ describe('reconciliation on an invented feed', () => {
     ], '2027-02-03');
     expect(items.find((i) => i.rooms.includes('401'))).toMatchObject({ state: 'still_open', refs: [expect.any(String)] });
   });
+
+  it.each(['Rp 300000', 'Rp300.000', 'USD 80', '$80', '€ 75.50'])('recognises %s as a recorded amount', async (amount) => {
+    const { items } = await run([ev(DAY1, 'deposit_issue', '401', `Deposit of ${amount} not paid.`, 'unresolved')], '2027-02-02');
+    expect(items[0]!.text).not.toMatch(/amount is not recorded/i);
+  });
 });
