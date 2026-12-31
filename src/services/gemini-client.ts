@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { z } from 'zod';
 import type { ModelClient, ProseSection } from '../common/types.js';
-import { extractionSchema } from './extraction.js';
+import { checkShape, extractionSchema } from './extraction.js';
 
 export interface InteractionRequest {
   model: string;
@@ -95,6 +95,7 @@ export class GeminiClient implements ModelClient {
       error.name = 'ModelIncomplete';
       throw error;
     }
-    return JSON.parse(response.output_text);
+    // Checked here so that output in the wrong shape is not cached.
+    return checkShape(JSON.parse(response.output_text));
   }
 }
