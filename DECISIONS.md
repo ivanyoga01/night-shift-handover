@@ -24,10 +24,11 @@ The work took longer than two hours of the clock. The [time log](docs/time-log.m
 
 ## Why the structure of my own starter kit
 
-- I know this structure well, so the time went into the handover logic and not into the setup, and I can review and explain every file.
+- I am familiar with api and controller, services, models and repository, so the time went into the handover logic and not into the setup, and I can review and explain every file.
 - It separates parts that change for different reasons: `api` for HTTP, `services` for the handover rules, `middlewares` for errors, logs and limits. The rules are tested without a server.
 - Building the app is separate from starting it, so the tests and Vercel (through `server.ts` in the root) use the same `createApp` as `src/index.ts`.
 - Only the structure was reused. The database, accounts, products and transactions were left out, because this service does not need them.
+- Different from the starter kit: there is no models or repository folder, because there is no database and each request carries its own data. There is no separate controller file, because one small endpoint is handled in `src/api/handover/index.ts`.
 - Changed on purpose: TypeScript and Zod, because the input is messy; malformed JSON returns 4xx; the top-level fields are exactly those of the brief; logs hold no request bodies or guest data.
 - The cost: more files than a single-file solution of this size needs.
 
