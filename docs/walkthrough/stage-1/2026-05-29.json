@@ -1,0 +1,296 @@
+{
+  "morningDate": "2026-05-29",
+  "items": [
+    {
+      "text": "Room 220, checkout request. Confirm whether the guest's request was completed. Night to 29 May: Guest leaving 05:30, requested deposit refund (SGD 100) and an invoice. The guest was due to leave at 05:30, before the handover, and no entry records the outcome.",
+      "priority": "act",
+      "state": "new_tonight",
+      "refs": [
+        "evt_0017"
+      ],
+      "topic": "checkout_request",
+      "rooms": [
+        "220"
+      ],
+      "action": "Confirm whether the guest's request was completed.",
+      "flags": [
+        "The guest was due to leave at 05:30, before the handover, and no entry records the outcome."
+      ]
+    },
+    {
+      "text": "Rooms 204, 207, 210, 211, passport reporting. Scan and submit the outstanding passports. Night to 26 May: Passport not scanned into immigration reporting system - scanner was offline. Needs to be scanned and submitted. Night to 27 May: Immigration scanner offline again. 3 passports could not be scanned tonight: rooms 207, 210, 211. All need scanning and submitting. A later check-in in room 210 (night to 28 May) makes it unclear whose passport is pending there. No update was recorded on this shift.",
+      "priority": "act",
+      "state": "still_open",
+      "refs": [
+        "evt_0003",
+        "evt_0009",
+        "log_2026-05-28_1"
+      ],
+      "topic": "passport_reporting",
+      "rooms": [
+        "204",
+        "207",
+        "210",
+        "211"
+      ],
+      "action": "Scan and submit the outstanding passports.",
+      "flags": [
+        "A later check-in in room 210 (night to 28 May) makes it unclear whose passport is pending there.",
+        "No update was recorded on this shift."
+      ]
+    },
+    {
+      "text": "Room 312, no-show charge. Investigate the dispute before confirming or reversing the charge. Night to 29 May: Re: the no-show charge applied during Wednesday's shift. Guest called the hotel line and disputes the charge - says he phoned to cancel at 21:00, which he claims is within the cancellation window. Could not verify overnight. Needs investigation before charge is confirmed or reversed. An earlier entry calls this settled, but a later entry reopens it. The amount is not recorded.",
+      "priority": "act",
+      "state": "still_open",
+      "refs": [
+        "evt_0010",
+        "log_2026-05-28_4",
+        "evt_0012"
+      ],
+      "topic": "no_show_charge",
+      "rooms": [
+        "312"
+      ],
+      "action": "Investigate the dispute before confirming or reversing the charge.",
+      "flags": [
+        "An earlier entry calls this settled, but a later entry reopens it.",
+        "The amount is not recorded."
+      ]
+    },
+    {
+      "text": "Room 205, occupancy. Reconcile the room record before billing continues. Night to 28 May: The door was ajar, the bed not slept in and there was no luggage. The writer asks for this to be reconciled before billing continues. The two records contradict each other. Check-in record: Checked in, staying 4 nights through Saturday 30 May. Deposit SGD 100 taken on card. System shows the room in-house until checkout Saturday morning. No update was recorded on this shift.",
+      "priority": "act",
+      "state": "still_open",
+      "refs": [
+        "evt_0024",
+        "log_2026-05-28_7"
+      ],
+      "topic": "occupancy",
+      "rooms": [
+        "205"
+      ],
+      "action": "Reconcile the room record before billing continues.",
+      "flags": [
+        "The two records contradict each other. Check-in record: Checked in, staying 4 nights through Saturday 30 May. Deposit SGD 100 taken on card. System shows the room in-house until checkout Saturday morning.",
+        "No update was recorded on this shift."
+      ]
+    },
+    {
+      "text": "Room 208, room safe. Get the safe opened and confirm where the guest is. Night to 28 May: The room safe will not open and the guest's passport and some cash are inside. The guest planned to check out early the next morning for a flight. Resetting the code did not work. The departure date is unclear: the entry was written in the night to 28 May, without a time, so the next day may mean 28 May or 29 May. No later entry says that the safe was opened or that the guest left. No update was recorded on this shift.",
+      "priority": "act",
+      "state": "still_open",
+      "refs": [
+        "log_2026-05-28_8"
+      ],
+      "topic": "safe",
+      "rooms": [
+        "208"
+      ],
+      "action": "Get the safe opened and confirm where the guest is.",
+      "flags": [
+        "The departure date is unclear: the entry was written in the night to 28 May, without a time, so the next day may mean 28 May or 29 May.",
+        "No later entry says that the safe was opened or that the guest left.",
+        "No update was recorded on this shift."
+      ]
+    },
+    {
+      "text": "Complaint. Review and follow up. Night to 29 May: guest angry abt breakfast, said someone promised 6am opening, kitchen not open. The room and guest are not recorded. The entry is stamped 02:15, before the 6am it refers to.",
+      "priority": "pending",
+      "state": "new_tonight",
+      "refs": [
+        "evt_0015"
+      ],
+      "topic": "complaint",
+      "rooms": [],
+      "action": "Review and follow up.",
+      "flags": [
+        "The room and guest are not recorded.",
+        "The entry is stamped 02:15, before the 6am it refers to."
+      ]
+    },
+    {
+      "text": "Room 301, incident. Check whether the guest needs follow-up. Night to 29 May: Guest felt unwell, asked for medication. Advised, declined ambulance, said she was okay. Logged for awareness. The text says it is for awareness, but the status is pending. No follow-up is recorded.",
+      "priority": "pending",
+      "state": "new_tonight",
+      "refs": [
+        "evt_0016"
+      ],
+      "topic": "incident",
+      "rooms": [
+        "301"
+      ],
+      "action": "Check whether the guest needs follow-up.",
+      "flags": [
+        "The text says it is for awareness, but the status is pending.",
+        "No follow-up is recorded."
+      ]
+    },
+    {
+      "text": "Room 112, aircon. Follow up the repair. Night to 28 May: Maintenance says it is the compressor. The part must be ordered and will take a few days. Room 112 stays out of order. The original guest is still in 115. No update was recorded on this shift.",
+      "priority": "pending",
+      "state": "still_open",
+      "refs": [
+        "evt_0002",
+        "log_2026-05-28_2"
+      ],
+      "topic": "aircon",
+      "rooms": [
+        "112"
+      ],
+      "action": "Follow up the repair.",
+      "flags": [
+        "No update was recorded on this shift."
+      ]
+    },
+    {
+      "text": "Room 309, identity check. Complete the outstanding name check. Night to 27 May: Booking name 'J. Suthar' did not match passport 'Jaydeep Suthkumar'. Verified booking confirmation email and selfie against passport, allowed entry. Morning team to confirm with OTA. Guest staying 4 nights. No update was recorded on this shift.",
+      "priority": "pending",
+      "state": "still_open",
+      "refs": [
+        "evt_0006"
+      ],
+      "topic": "identity_check",
+      "rooms": [
+        "309"
+      ],
+      "action": "Complete the outstanding name check.",
+      "flags": [
+        "No update was recorded on this shift."
+      ]
+    },
+    {
+      "text": "Room 309, deposit. Settle the uncollected deposit before checkout. Night to 28 May: The deposit is still not settled and there is no deposit on file. No update was recorded on this shift. Amount in an earlier entry: SGD 100.",
+      "priority": "pending",
+      "state": "still_open",
+      "refs": [
+        "evt_0007",
+        "log_2026-05-28_6"
+      ],
+      "topic": "deposit",
+      "rooms": [
+        "309"
+      ],
+      "action": "Settle the uncollected deposit before checkout.",
+      "flags": [
+        "No update was recorded on this shift.",
+        "Amount in an earlier entry: SGD 100."
+      ]
+    },
+    {
+      "text": "Wifi. Night to 28 May: A guest on an upper floor said the wifi kept dropping, at around 3am. The line cut off. The writer only assumed that this was over; no entry confirms it. The room and guest are not recorded. No update was recorded on this shift.",
+      "priority": "fyi",
+      "state": "still_open",
+      "refs": [
+        "log_2026-05-28_5"
+      ],
+      "topic": "wifi",
+      "rooms": [],
+      "action": null,
+      "flags": [
+        "The writer only assumed that this was over; no entry confirms it.",
+        "The room and guest are not recorded.",
+        "No update was recorded on this shift."
+      ]
+    },
+    {
+      "text": "Equipment. Night to 28 May: The coffee machine in the back is acting up. The writer calls it a daytime problem. No update was recorded on this shift.",
+      "priority": "fyi",
+      "state": "still_open",
+      "refs": [
+        "log_2026-05-28_9"
+      ],
+      "topic": "equipment",
+      "rooms": [],
+      "action": null,
+      "flags": [
+        "No update was recorded on this shift."
+      ]
+    },
+    {
+      "text": "Room 215, leak. Night to 29 May: Update on the 2nd floor corridor leak near room 215: building management attended, leak stopped, area mopped and dry. Resolved.",
+      "priority": "fyi",
+      "state": "newly_resolved",
+      "refs": [
+        "evt_0008",
+        "log_2026-05-28_3",
+        "evt_0013"
+      ],
+      "topic": "leak",
+      "rooms": [
+        "215"
+      ],
+      "action": null,
+      "flags": []
+    }
+  ],
+  "sources": {
+    "evt_0017": {
+      "text": "Guest leaving 05:30, requested deposit refund (SGD 100) and an invoice."
+    },
+    "evt_0003": {
+      "text": "Passport not scanned into immigration reporting system - scanner was offline. Needs to be scanned and submitted."
+    },
+    "evt_0009": {
+      "text": "Immigration scanner offline again. 3 passports could not be scanned tonight: rooms 207, 210, 211. All need scanning and submitting."
+    },
+    "log_2026-05-28_1": {
+      "text": "One late check-in around 1am, gentleman in 210, all fine, deposit taken."
+    },
+    "evt_0010": {
+      "text": "Guaranteed booking, 1 night. Did not arrive by 02:00 cutoff. Booking terms allow a 1-night no-show charge. NOT yet charged - leaving for morning team to decide."
+    },
+    "log_2026-05-28_4": {
+      "text": "312 那个 no-show（昨晚的 guaranteed booking）— 我已经按 booking terms 帮他收了一晚的费用了，这件事 settle 了。"
+    },
+    "evt_0012": {
+      "text": "Re: the no-show charge applied during Wednesday's shift. Guest called the hotel line and disputes the charge - says he phoned to cancel at 21:00, which he claims is within the cancellation window. Could not verify overnight. Needs investigation before charge is confirmed or reversed."
+    },
+    "evt_0024": {
+      "text": "Checked in, staying 4 nights through Saturday 30 May. Deposit SGD 100 taken on card. System shows the room in-house until checkout Saturday morning."
+    },
+    "log_2026-05-28_7": {
+      "text": "Did my rounds on the 2nd floor and noticed 205 had the door ajar, bed clearly not slept in, no luggage anywhere in the room. The system still shows Mr Chen in 205 as in-house, but it looks like nobody's been in there for a day or two. Flagging in case he checked out early and it never got recorded — someone should reconcile this before we keep billing him for the room."
+    },
+    "log_2026-05-28_8": {
+      "text": "208 房的客人刚才下来说房间的保险箱打不开了，他的护照和一些现金锁在里面，明天一早要退房赶飞机。试过重设密码也不行，要尽快找维修或保险箱公司来开，不然他走不了。"
+    },
+    "evt_0015": {
+      "text": "guest angry abt breakfast, said someone promised 6am opening, kitchen not open"
+    },
+    "evt_0016": {
+      "text": "Guest felt unwell, asked for medication. Advised, declined ambulance, said she was okay. Logged for awareness."
+    },
+    "evt_0002": {
+      "text": "Aircon not cooling. Guest moved to room 115 for the night. Room 112 marked OUT OF ORDER. Needs aircon repair."
+    },
+    "log_2026-05-28_2": {
+      "text": "Room 112 aircon — maintenance finally came to look at it tonight. Bad news, he says it's the compressor and the part needs to be ordered in, will take a few days. So 112 stays out of order for now. The guest who was originally in there is fine, still in 115."
+    },
+    "evt_0006": {
+      "text": "Booking name 'J. Suthar' did not match passport 'Jaydeep Suthkumar'. Verified booking confirmation email and selfie against passport, allowed entry. Morning team to confirm with OTA. Guest staying 4 nights."
+    },
+    "evt_0007": {
+      "text": "Card declined for SGD 100 deposit. Guest says will settle in the morning. No deposit collected."
+    },
+    "log_2026-05-28_6": {
+      "text": "309 — the guy with the deposit issue from Tuesday is still not settled, he came in very late and I didn't want to chase him at 2am. Still no deposit on file. Passing it on again."
+    },
+    "log_2026-05-28_5": {
+      "text": "Someone called down from one of the upper floor rooms around 3am complaining the wifi kept dropping. I couldn't catch which room it was and the line cut off, they said they'd come back down if it was still bad but they never did, so I assume it sorted itself out."
+    },
+    "log_2026-05-28_9": {
+      "text": "Coffee machine in the back is acting up too but that's a daytime problem."
+    },
+    "evt_0008": {
+      "text": "Water leak in 2nd floor corridor near room 215. Wet-floor sign placed. Could not reach maintenance overnight. Needs follow-up."
+    },
+    "log_2026-05-28_3": {
+      "text": "The leak in the 2nd floor corridor (near 215) got worse tonight — there was a steady drip and the carpet was getting soaked, so I put a bucket down and moved the wet floor sign. I tried the maintenance line and the building management emergency number, eventually got through to building management who said they'd send someone but no one came before I left. Still not fixed. Please chase this first thing, it's right outside a guest room."
+    },
+    "evt_0013": {
+      "text": "Update on the 2nd floor corridor leak near room 215: building management attended, leak stopped, area mopped and dry. Resolved."
+    }
+  },
+  "warnings": []
+}
