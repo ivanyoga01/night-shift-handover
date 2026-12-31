@@ -30,8 +30,8 @@ describe('grounding check', () => {
     ['a number that is not in the quote', fact('Fee of SGD 75 discussed with 403.', { affectedRooms: ['403'], summary: 'Fee of SGD 750 agreed.' }), 'number_not_in_quote'],
     ['a room that is not in the quote', fact('Fee of SGD 75 discussed with 403.', { affectedRooms: ['430'] }), 'room_not_in_quote'],
   ])('rejects %s', (_name, bad, reason) => {
-    const { entries, rejected, warnings } = ground({ ...all, facts: [bad] });
-    expect(rejected).toContain(reason);
+    const { entries, removed, warnings } = ground({ ...all, facts: [bad] });
+    expect(removed.map((r) => r.reason)).toContain(reason);
     expect(entries.every((e) => e.unread)).toBe(true);
     expect(warnings.join()).toMatch(/removed/i);
   });
@@ -89,8 +89,8 @@ describe('invalid model output', () => {
   });
 
   it('drops one invalid fact and shows its text as unread', () => {
-    const { entries, rejected } = ground({ ...all, facts: [{ ...fact('401 tap broken'), topic: 'spaceship' }] });
-    expect(rejected).toContain('invalid_fact');
+    const { entries, removed } = ground({ ...all, facts: [{ ...fact('401 tap broken'), topic: 'spaceship' }] });
+    expect(removed.map((r) => r.reason)).toContain('invalid_fact');
     expect(entries[0]).toMatchObject({ unread: true });
   });
 });

@@ -253,6 +253,7 @@ export const describeThread = (thread: Thread, ctx: Context): HandoverItem | nul
     noteInFull(`The status is ${last.rawStatus ?? 'resolved'}, but collection is not recorded.`);
   }
 
+  if (!last.statement.trim()) noteInFull('The entry has no description.');
   for (const later of possibleResolutions(thread, ctx.entries)) {
     evidence.add(later);
     note(`A later entry in the same room may have resolved this (${night(later)}): "${later.statement.trim()}"`, 'A later entry may have resolved this.');

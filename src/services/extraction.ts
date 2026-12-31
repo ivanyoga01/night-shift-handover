@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { Rejection } from '../common/trace.js';
 import { SIGNALS, TOPICS, type Entry, type ProseFact, type ProseSection } from '../common/types.js';
 import { placeShift, readShiftDate, resolveDate } from './log-dates.js';
 import { addDays, formatDate } from './night-window.js';
@@ -26,7 +27,8 @@ export const extractionSchema = z.object({
 // One bad element must not cost the whole log, so elements are checked one by one.
 const envelopeSchema = z.object({ facts: z.array(z.unknown()), dates: z.array(z.unknown()), chatter: z.array(z.unknown()) });
 
-export type RejectReason = 'invalid_fact' | 'quote_not_found' | 'number_not_in_quote' | 'room_not_in_quote' | 'date_not_verified';
+/** Throws when the output has no usable shape. */
+export const checkShape = (output: unknown) => envelopeSchema.parse(output);
 
 interface Range { start: number; end: number }
 
@@ -97,15 +99,15 @@ const verifyDate = (raw: unknown, sections: ProseSection[], requested: string) =
 
 /** Accepts only what the log supports and accounts for every line of it. Throws when the output has no usable shape. */
 export const groundExtraction = (output: unknown, input: ProseSection[], requested: string) => {
-  const envelope = envelopeSchema.parse(output);
-  const rejected: RejectReason[] = [];
+  const envelope = checkShape(output);
+  const removed: Rejection[] = [];
   const warnings: string[] = [];
 
   const placed = new Map(input.map((s) => [s.id, s as ProseSection | null]));
-  for (const raw of envelope.dates) {
+  for (const [date, raw] of envelope.dates.entries()) {
     const verified = verifyDate(raw, input, requested);
     if (!verified) {
-      if (input.some((s) => s.morning === null)) rejected.push('date_not_verified');
+      if (input.some((s) => s.morning === null)) removed.push({ reason: 'date_not_verified', date });
       continue;
     }
     const place = placeShift(verified.candidates, requested);
@@ -115,30 +117,35 @@ export const groundExtraction = (output: unknown, input: ProseSection[], request
   const excluded = new Set(input.map((s) => s.id).filter((id) => placed.get(id) === null));
 
   const accepted: Array<{ fact: ProseFact; section: ProseSection; range: Range }> = [];
-  for (const raw of envelope.facts) {
+  for (const [index, raw] of envelope.facts.entries()) {
     const parsed = factSchema.safeParse(raw);
-    if (!parsed.success) { rejected.push('invalid_fact'); continue; }
+    if (!parsed.success) {
+      const fields = [...new Set(parsed.error.issues.map((i) => i.path.join('.')))];
+      removed.push({ reason: 'invalid_fact', fact: index, fields });
+      continue;
+    }
     const fact = parsed.data;
     if (excluded.has(fact.section)) continue;
+    const reject = (reason: Rejection['reason']) => removed.push({ reason, fact: index, section: fact.section, topic: fact.topic });
     // A wrong section number is harmless when only one section holds the quote.
     const holders = sections.filter((s) => locate(s.text, fact.quote));
     const section = holders.find((s) => s.id === fact.section) ?? (holders.length === 1 ? holders[0] : undefined);
     let range = section && locate(section.text, fact.quote);
-    if (!section || !range) { rejected.push('quote_not_found'); continue; }
+    if (!section || !range) { reject('quote_not_found'); continue; }
 
     const subheading = subheadingAbove(section.text, range.start);
     const missingRoom = (r: Range) => fact.affectedRooms.some((room) => !holdsRoom(section.text.slice(r.start, r.end), room));
     if (missingRoom(range)) {
       const wider = subheading && { start: subheading.start, end: range.end };
-      if (!wider || missingRoom(wider)) { rejected.push('room_not_in_quote'); continue; }
+      if (!wider || missingRoom(wider)) { reject('room_not_in_quote'); continue; }
       range = wider;
     }
     const known = new Set(numbersIn(section.text.slice(range.start, range.end)));
-    if (numbersIn(fact.summary).some((n) => !known.has(n))) { rejected.push('number_not_in_quote'); continue; }
+    if (numbersIn(fact.summary).some((n) => !known.has(n))) { reject('number_not_in_quote'); continue; }
     accepted.push({ fact, section, range });
   }
-  const removed = rejected.filter((r) => r !== 'date_not_verified').length;
-  if (removed > 0) warnings.push(`${removed} statement(s) about the free-text log were removed because the log does not support them.`);
+  const dropped = removed.filter((r) => r.fact !== undefined).length;
+  if (dropped > 0) warnings.push(`${dropped} statement(s) about the free-text log were removed because the log does not support them.`);
 
   const entries: Array<{ entry: Omit<Entry, 'sourceId'>; section: number; position: number }> = [];
   const base = (section: ProseSection) => ({
@@ -207,5 +214,5 @@ export const groundExtraction = (output: unknown, input: ProseSection[], request
   const numbered = entries.map(({ entry }, index): Entry => ({
     ...entry, sourceId: `log_${entry.undated ? 'undated' : entry.morning}_${index + 1}`,
   }));
-  return { entries: numbered, rejected, warnings };
+  return { entries: numbered, accepted: accepted.length, removed, warnings };
 };
