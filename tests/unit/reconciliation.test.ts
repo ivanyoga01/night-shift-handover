@@ -1,0 +1,118 @@
+import { describe, expect, it } from 'vitest';
+import type { HotelEvent } from '../../src/common/types.js';
+import { generateHandover } from '../../src/services/handover.js';
+import { DownModel } from '../support/fake-model.js';
+
+// An invented hotel: other rooms, guests, dates and offset than the sample.
+const hotel = { id: 'test-inn', name: 'Test Inn', timezone: '-05:00' };
+let n = 0;
+const ev = (timestamp: string, type: string, room: string | null, description: string, status: string, guest: string | null = null): HotelEvent =>
+  ({ id: `x${++n}`, timestamp: `${timestamp}:00-05:00`, type, room, guest, description, status });
+const run = (events: HotelEvent[], morningDate: string) =>
+  generateHandover({ hotel, events, proseText: '', morningDate }, new DownModel());
+
+describe('reconciliation on an invented feed', () => {
+  it('moves one thread through new, still open, newly resolved, resolved earlier and gone', async () => {
+    const events = [
+      ev('2027-02-01T23:30', 'maintenance', '501', 'Aircon is leaking warm air.', 'unresolved'),
+      ev('2027-02-04T01:00', 'maintenance', '501', 'Aircon repaired and tested.', 'resolved'),
+    ];
+    const states = [];
+    for (const day of ['02', '03', '04', '05', '06']) states.push((await run(events, `2027-02-${day}`)).items.map((i) => i.state));
+    expect(states).toEqual([['new_tonight'], ['still_open'], ['newly_resolved'], ['resolved_earlier'], []]);
+  });
+
+  it('does not depend on array order', async () => {
+    const events = [
+      ev('2027-02-01T23:30', 'facilities', null, 'Leak near room 610.', 'unresolved'),
+      ev('2027-02-02T23:40', 'facilities', null, 'Leak near room 610 fixed.', 'resolved'),
+      ev('2027-02-02T23:50', 'deposit_issue', '702', 'Card declined for USD 80 deposit.', 'unresolved', 'Ana Ruiz'),
+    ];
+    expect(await run([...events].reverse(), '2027-02-03')).toEqual(await run(events, '2027-02-03'));
+  });
+
+  it('keeps guests apart when they use the same room', async () => {
+    const { items } = await run([
+      ev('2027-02-01T23:30', 'deposit_issue', '702', 'No deposit collected.', 'unresolved', 'Ana Ruiz'),
+      ev('2027-02-03T23:30', 'deposit_issue', '702', 'Deposit card declined.', 'unresolved', 'Bo Lind'),
+    ], '2027-02-04');
+    expect(items.map((i) => i.state).sort()).toEqual(['new_tonight', 'still_open']);
+  });
+
+  it('keeps different problems in one room apart', async () => {
+    const { items } = await run([
+      ev('2027-02-01T23:30', 'maintenance', '501', 'Aircon not cooling.', 'unresolved'),
+      ev('2027-02-02T23:30', 'maintenance', '501', 'Water leak under the sink, fixed.', 'resolved'),
+    ], '2027-02-03');
+    expect(items).toHaveLength(2);
+    expect(items.find((i) => i.topic === 'aircon')!.state).toBe('still_open');
+  });
+
+  it('reopens a settled thread when a later entry disputes it', async () => {
+    const { items } = await run([
+      ev('2027-02-01T23:30', 'no_show', '330', 'No-show, not charged yet.', 'unresolved', 'Cy Oduya'),
+      ev('2027-02-02T23:30', 'finance_note', '330', 'No-show fee charged.', 'resolved', 'Cy Oduya'),
+      ev('2027-02-03T23:30', 'finance_note', '330', 'Guest disputes the no-show fee.', 'pending', 'Cy Oduya'),
+    ], '2027-02-04');
+    expect(items).toHaveLength(1);
+    expect(items[0]).toMatchObject({ state: 'still_open', priority: 'act' });
+    expect(items[0]!.refs).toHaveLength(3);
+  });
+
+  it('closes only the rooms that a partial fix names', async () => {
+    const { items } = await run([
+      ev('2027-02-01T23:30', 'compliance', null, 'Passports not scanned: rooms 11, 12 and 13.', 'unresolved'),
+      ev('2027-02-02T23:30', 'compliance', '12', 'Passport scanned and submitted.', 'resolved'),
+    ], '2027-02-03');
+    expect(items).toHaveLength(1);
+    expect(items[0]).toMatchObject({ state: 'still_open', rooms: ['11', '13'] });
+  });
+
+  it('applies a stated reporting deadline, and only once it has been stated', async () => {
+    const events = [
+      ev('2027-02-01T20:00', 'check_in', '11', 'Checked in.', 'resolved', 'Di Park'),
+      ev('2027-02-01T23:30', 'compliance', '11', 'Passport not scanned.', 'unresolved', 'Di Park'),
+      ev('2027-02-02T00:30', 'compliance', null, 'Passport not scanned for room 12.', 'unresolved'),
+      ev('2027-02-03T01:00', 'compliance', null, 'Rooms 11 and 12 still not submitted. Reporting deadline is 24 hours from check-in.', 'unresolved'),
+    ];
+    expect((await run(events, '2027-02-02')).items[0]!.text).not.toMatch(/deadline/i);
+    const text = (await run(events, '2027-02-03')).items[0]!.text;
+    expect(text).toMatch(/room 11 by 2 Feb 20:00/i);
+    expect(text).toMatch(/room 12 no later than 3 Feb 00:30/i);
+    expect(text).toMatch(/latest possible/i);
+  });
+
+  it('does not call a deadline overdue before it has passed', async () => {
+    const { items } = await run([
+      ev('2027-02-01T23:30', 'compliance', '11', 'Passport not scanned. Reporting deadline is 48 hours from check-in.', 'unresolved'),
+    ], '2027-02-02');
+    expect(items[0]!.text).not.toMatch(/overdue/i);
+    expect(items[0]!.text).toMatch(/3 Feb 23:30/);
+  });
+
+  it('acts on a scheduled repair only from the scheduled day', async () => {
+    // 3 February 2027 is a Wednesday.
+    const events = [ev('2027-02-01T23:30', 'maintenance', '501', 'Aircon repair scheduled for Wednesday.', 'unresolved')];
+    expect((await run(events, '2027-02-02')).items[0]!.priority).toBe('pending');
+    expect((await run(events, '2027-02-03')).items[0]!.priority).toBe('act');
+    expect((await run(events, '2027-02-04')).items[0]!.priority).toBe('act');
+  });
+
+  it('acts when an entry asks to settle something before billing continues', async () => {
+    const { items } = await run([
+      ev('2027-02-01T23:30', 'note', '640', 'Room looks empty. Reconcile before we keep billing the guest.', 'pending'),
+    ], '2027-02-02');
+    expect(items[0]!.priority).toBe('act');
+  });
+
+  it('treats an unknown status as open and warns', async () => {
+    const { items, warnings } = await run([ev('2027-02-01T23:30', 'maintenance', '501', 'Aircon noisy.', 'tbc')], '2027-02-03');
+    expect(items[0]!.state).toBe('still_open');
+    expect(warnings.join()).toMatch(/status/i);
+  });
+
+  it('warns about a shift without entries', async () => {
+    const { warnings } = await run([ev('2027-02-01T23:30', 'maintenance', '501', 'Aircon noisy.', 'pending')], '2027-02-03');
+    expect(warnings.join()).toMatch(/3 Feb/);
+  });
+});
