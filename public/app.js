@@ -25,12 +25,12 @@
   const useOwnData = () => $('input[value="own"]').checked;
   const showDataField = () => { $('#own-data').hidden = !useOwnData(); };
 
-  // The service sends one text. Splitting it here lets the action stand out without showing it twice.
+  // The service sends one text. Splitting it here lets room and action stand out without showing them twice.
   const splitText = ({ text, action }) => {
     const at = action ? text.indexOf(action) : -1;
-    if (at > 0) return { where: text.slice(0, at).replace(/:\s*$/, ''), action, fact: text.slice(at + action.length).trim() };
+    if (at >= 0) return { heading: text.slice(0, at + action.length).replace(/\.$/, ''), fact: text.slice(at + action.length).trim() };
     const colon = text.indexOf(': ');
-    return colon > 0 ? { where: text.slice(0, colon), action: '', fact: text.slice(colon + 2) } : { where: '', action: '', fact: text };
+    return colon > 0 ? { heading: text.slice(0, colon), fact: text.slice(colon + 2) } : { heading: '', fact: text };
   };
 
   const showSources = (item, sources) => {
@@ -45,10 +45,9 @@
   };
 
   const showItem = (item, sources) => {
-    const { where, action, fact } = splitText(item);
+    const { heading, fact } = splitText(item);
     const node = el('li', { className: 'item' });
-    if (where) node.append(el('h4', { className: 'where', text: where }));
-    if (action) node.append(' ', el('p', { className: 'action', text: action }));
+    if (heading) node.append(el('h4', { text: heading }));
     if (fact) node.append(' ', el('p', { className: 'fact', text: fact }));
     node.append(showSources(item, sources));
     return node;
@@ -92,13 +91,14 @@
   };
 
   const RETRY = {
-    now: 'Trying again may help.',
-    later: 'Trying again right now does not help. Try again later.',
+    // The button says the rest.
+    now: '',
+    later: 'Trying now does not help yet. Wait a while first.',
     no: 'Retrying does not help until the problem is fixed.',
   };
 
   const showError = ({ message, retry, fields = [], requestId }, seconds) => {
-    const wait = retry === 'later' && seconds ? `Try again later, in about ${seconds} seconds.` : RETRY[retry];
+    const wait = retry === 'later' && seconds ? `Trying now does not help yet. Wait about ${seconds} seconds first.` : RETRY[retry];
     errorBox.append(el('strong', { text: 'No handover' }), el('p', { text: message }));
     if (fields.length > 0) errorBox.append(el('ul', { className: 'notes' }, ...fields.map(({ field, problem }) => el('li', { text: `${field} ${problem}` }))));
     if (wait) errorBox.append(el('p', { text: wait }));

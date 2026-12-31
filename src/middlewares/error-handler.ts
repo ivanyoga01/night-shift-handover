@@ -11,7 +11,7 @@ const toHttpError = (err: unknown): HttpError => {
   if (typeof status === 'number' && status >= 400 && status < 500) return new HttpError('The request could not be read.', status, 'BAD_REQUEST');
   // The first stack line repeats the message, which can quote input. The frames only hold code locations.
   const frames = typeof stack === 'string' ? stack.split('\n').filter((l) => /^\s+at /.test(l)).slice(0, 5).map((l) => l.trim()).join(' | ') : undefined;
-  return new HttpError('Something went wrong in the service. Try again, and report the request ID if it keeps failing.', 500, 'INTERNAL_ERROR', {
+  return new HttpError('Something went wrong in the service. Report the request ID if it keeps failing.', 500, 'INTERNAL_ERROR', {
     retry: 'now', logDetails: { cause: typeof name === 'string' ? name : 'unknown', frames },
   });
 };
