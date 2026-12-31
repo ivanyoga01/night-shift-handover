@@ -106,6 +106,8 @@ cd bruno
 npx @usebruno/cli run public-url --env Local
 ```
 
+The first run downloads the Bruno CLI, which can take a few minutes.
+
 For the local-only requests, stop the normal service first, because they use the same port:
 
 | Request | Start the service with | Run in `bruno` |
