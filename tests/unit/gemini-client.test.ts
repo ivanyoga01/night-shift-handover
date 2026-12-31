@@ -90,12 +90,13 @@ describe('Gemini client', () => {
       const startedAt = performance.now();
       const result = await attempts(async () => {
         calls += 1;
-        await new Promise((resolve) => { setTimeout(resolve, 60); });
+        await new Promise((resolve) => { setTimeout(resolve, 300); });
         if (calls === 1) throw failure('InternalServerError', { status: 503 });
         return new Promise(() => {});
-      }, 150);
+      }, 600);
       expect(result).toEqual({ count: 2, outcome: 'ModelTimeout' });
-      expect(performance.now() - startedAt).toBeLessThan(200);
+      // Separate limits would take at least 900 ms. The wide steps keep a busy computer from failing this test.
+      expect(performance.now() - startedAt).toBeLessThan(850);
     });
 
     it('is left out when no time is left for it, so the real reason is reported', async () => {
