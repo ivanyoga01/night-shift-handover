@@ -5,3 +5,5 @@ Times are local (UTC+07:00).
 | Date | Start | End | Work |
 | --- | --- | --- | --- |
 | 2026-12-31 | 17:47 | 17:55 | Setup, reading and planning |
+| 2026-12-31 | | | Ivan: review of the planning (times to be supplied by Ivan) |
+| 2026-12-31 | 18:00 | | Doc changes after review, stage 1 |
