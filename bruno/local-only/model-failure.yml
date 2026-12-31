@@ -1,7 +1,7 @@
 info:
-  name: Model failure (local only)
+  name: Model failure
   type: http
-  seq: 8
+  seq: 1
   tags:
     - local-fault
 
@@ -42,4 +42,207 @@ runtime:
       operator: isDefined
 
 docs: |-
-  Needs `npm run start:fail`, which uses a fake model that always fails. Never run it against production.
+  Start the service with `npm run start:fail`. It uses a fake model that always fails.
+  For another kind of failure, add its name: `npm run start:fail -- quota`.
+  The kinds are `unavailable` (default), `timeout`, `quota`, `misconfigured` and `invalid-output`.
+examples:
+  - name: 502 MODEL_UNAVAILABLE (fake model)
+    description: "Real response from a local service with a fake model that fails. Start command: npm run start:fail"
+    request:
+      url: "{{baseUrl}}/handover"
+      method: POST
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "hotel": {
+              "id": "lumen-sg",
+              "name": "Lumen Boutique Hotel",
+              "timezone": "+08:00"
+            },
+            "events": [],
+            "proseText": "## Night of 29 May\n- Tap dripping in 401.",
+            "morningDate": "2026-05-30"
+          }
+    response:
+      status: 502
+      statusText: Bad Gateway
+      headers:
+        - name: content-type
+          value: application/json; charset=utf-8
+        - name: x-request-id
+          value: 51914803-5d08-4309-a897-ed2f24a48b00
+      body:
+        type: json
+        data: |-
+          {
+            "error": {
+              "code": "MODEL_UNAVAILABLE",
+              "message": "The free-text log could not be read because the model did not respond.",
+              "retry": "now",
+              "requestId": "51914803-5d08-4309-a897-ed2f24a48b00"
+            }
+          }
+  - name: 502 MODEL_TIMEOUT (fake model)
+    description: "Real response from a local service with a fake model that fails. Start command: npm run start:fail -- timeout"
+    request:
+      url: "{{baseUrl}}/handover"
+      method: POST
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "hotel": {
+              "id": "lumen-sg",
+              "name": "Lumen Boutique Hotel",
+              "timezone": "+08:00"
+            },
+            "events": [],
+            "proseText": "## Night of 29 May\n- Tap dripping in 401.",
+            "morningDate": "2026-05-30"
+          }
+    response:
+      status: 502
+      statusText: Bad Gateway
+      headers:
+        - name: content-type
+          value: application/json; charset=utf-8
+        - name: x-request-id
+          value: 7b64c65b-3b52-4dd1-ae3f-428ee565d1e8
+      body:
+        type: json
+        data: |-
+          {
+            "error": {
+              "code": "MODEL_TIMEOUT",
+              "message": "Reading the free-text log took too long.",
+              "retry": "now",
+              "requestId": "7b64c65b-3b52-4dd1-ae3f-428ee565d1e8"
+            }
+          }
+  - name: 502 MODEL_QUOTA (fake model)
+    description: "Real response from a local service with a fake model that fails. Start command: npm run start:fail -- quota"
+    request:
+      url: "{{baseUrl}}/handover"
+      method: POST
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "hotel": {
+              "id": "lumen-sg",
+              "name": "Lumen Boutique Hotel",
+              "timezone": "+08:00"
+            },
+            "events": [],
+            "proseText": "## Night of 29 May\n- Tap dripping in 401.",
+            "morningDate": "2026-05-30"
+          }
+    response:
+      status: 502
+      statusText: Bad Gateway
+      headers:
+        - name: content-type
+          value: application/json; charset=utf-8
+        - name: x-request-id
+          value: bdca0cf0-7040-4bc2-9a8f-f8b1f8c0006c
+      body:
+        type: json
+        data: |-
+          {
+            "error": {
+              "code": "MODEL_QUOTA",
+              "message": "The free-text log could not be read because the usage limit of the model is reached.",
+              "retry": "later",
+              "requestId": "bdca0cf0-7040-4bc2-9a8f-f8b1f8c0006c"
+            }
+          }
+  - name: 502 MODEL_MISCONFIGURED (fake model)
+    description: "Real response from a local service with a fake model that fails. Start command: npm run start:fail -- misconfigured"
+    request:
+      url: "{{baseUrl}}/handover"
+      method: POST
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "hotel": {
+              "id": "lumen-sg",
+              "name": "Lumen Boutique Hotel",
+              "timezone": "+08:00"
+            },
+            "events": [],
+            "proseText": "## Night of 29 May\n- Tap dripping in 401.",
+            "morningDate": "2026-05-30"
+          }
+    response:
+      status: 502
+      statusText: Bad Gateway
+      headers:
+        - name: content-type
+          value: application/json; charset=utf-8
+        - name: x-request-id
+          value: cd777d9f-c3e5-42dd-a56e-705e73886605
+      body:
+        type: json
+        data: |-
+          {
+            "error": {
+              "code": "MODEL_MISCONFIGURED",
+              "message": "The free-text log could not be read because the service is not set up correctly.",
+              "retry": "no",
+              "requestId": "cd777d9f-c3e5-42dd-a56e-705e73886605"
+            }
+          }
+  - name: 502 MODEL_INVALID_OUTPUT (fake model)
+    description: "Real response from a local service with a fake model that fails. Start command: npm run start:fail -- invalid-output"
+    request:
+      url: "{{baseUrl}}/handover"
+      method: POST
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "hotel": {
+              "id": "lumen-sg",
+              "name": "Lumen Boutique Hotel",
+              "timezone": "+08:00"
+            },
+            "events": [],
+            "proseText": "## Night of 29 May\n- Tap dripping in 401.",
+            "morningDate": "2026-05-30"
+          }
+    response:
+      status: 502
+      statusText: Bad Gateway
+      headers:
+        - name: content-type
+          value: application/json; charset=utf-8
+        - name: x-request-id
+          value: e24b8b52-0473-4d0b-a08b-de5d1a3c5983
+      body:
+        type: json
+        data: |-
+          {
+            "error": {
+              "code": "MODEL_INVALID_OUTPUT",
+              "message": "The free-text log could not be read reliably.",
+              "retry": "now",
+              "requestId": "e24b8b52-0473-4d0b-a08b-de5d1a3c5983"
+            }
+          }

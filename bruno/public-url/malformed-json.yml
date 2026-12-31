@@ -1,7 +1,7 @@
 info:
   name: Malformed JSON
   type: http
-  seq: 4
+  seq: 12
 
 http:
   method: POST
@@ -29,3 +29,65 @@ runtime:
       operator: isDefined
     - expression: res.headers['x-request-id']
       operator: isDefined
+
+docs: |-
+  The body is cut off.
+examples:
+  - name: 400 body is cut off
+    request:
+      url: "{{baseUrl}}/handover"
+      method: POST
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: '{"hotel":'
+    response:
+      status: 400
+      statusText: Bad Request
+      headers:
+        - name: content-type
+          value: application/json; charset=utf-8
+        - name: x-request-id
+          value: 0c65da0f-9064-4953-a90f-8ad43c497697
+      body:
+        type: json
+        data: |-
+          {
+            "error": {
+              "code": "MALFORMED_JSON",
+              "message": "The body is not valid JSON.",
+              "retry": "no",
+              "requestId": "0c65da0f-9064-4953-a90f-8ad43c497697"
+            }
+          }
+  - name: 400 body is not JSON
+    request:
+      url: "{{baseUrl}}/handover"
+      method: POST
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: morning of 30 May
+    response:
+      status: 400
+      statusText: Bad Request
+      headers:
+        - name: content-type
+          value: application/json; charset=utf-8
+        - name: x-request-id
+          value: e0ecfeb0-3482-44ce-b8e5-a18e8bc77c66
+      body:
+        type: json
+        data: |-
+          {
+            "error": {
+              "code": "MALFORMED_JSON",
+              "message": "The body is not valid JSON.",
+              "retry": "no",
+              "requestId": "e0ecfeb0-3482-44ce-b8e5-a18e8bc77c66"
+            }
+          }

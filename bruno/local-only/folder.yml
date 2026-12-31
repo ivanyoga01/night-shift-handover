@@ -1,0 +1,17 @@
+info:
+  name: Local only
+  type: folder
+  seq: 2
+request:
+  auth: inherit
+docs:
+  content: |-
+    These requests need a service that was started to fail. Stop the normal service first, because they use the same port.
+
+    | Request | Start command |
+    | --- | --- |
+    | Model failure | `npm run start:fail` |
+    | Rate limit | `npm run start:blocked` |
+
+    They do not show these errors on the public URL. There is no header or parameter that forces a failure.
+  type: text/markdown

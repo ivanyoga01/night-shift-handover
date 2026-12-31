@@ -1,0 +1,236 @@
+info:
+  name: Missing field
+  type: http
+  seq: 8
+
+http:
+  method: POST
+  url: "{{baseUrl}}/handover"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "hotel": {
+          "id": "lumen-sg",
+          "name": "Lumen Boutique Hotel",
+          "timezone": "+08:00"
+        },
+        "proseText": "",
+        "morningDate": "2026-05-30"
+      }
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "400"
+    - expression: res.body.error.code
+      operator: eq
+      value: "INVALID_REQUEST"
+    - expression: res.body.error.retry
+      operator: eq
+      value: "no"
+    - expression: res.body.error.requestId
+      operator: isDefined
+    - expression: res.body.error.fields[0].field
+      operator: eq
+      value: "events"
+    - expression: res.body.error.fields[0].problem
+      operator: contains
+      value: "is missing; it must be a list"
+
+docs: |-
+  A required field is left out.
+examples:
+  - name: 400 events is missing
+    request:
+      url: "{{baseUrl}}/handover"
+      method: POST
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "hotel": {
+              "id": "lumen-sg",
+              "name": "Lumen Boutique Hotel",
+              "timezone": "+08:00"
+            },
+            "proseText": "",
+            "morningDate": "2026-05-30"
+          }
+    response:
+      status: 400
+      statusText: Bad Request
+      headers:
+        - name: content-type
+          value: application/json; charset=utf-8
+        - name: x-request-id
+          value: 22a13f02-79e9-4969-8e17-8c3a84c0be50
+      body:
+        type: json
+        data: |-
+          {
+            "error": {
+              "code": "INVALID_REQUEST",
+              "message": "The request is not valid. Check: events.",
+              "retry": "no",
+              "fields": [
+                {
+                  "field": "events",
+                  "problem": "is missing; it must be a list"
+                }
+              ],
+              "requestId": "22a13f02-79e9-4969-8e17-8c3a84c0be50"
+            }
+          }
+  - name: 400 morningDate is missing
+    request:
+      url: "{{baseUrl}}/handover"
+      method: POST
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "hotel": {
+              "id": "lumen-sg",
+              "name": "Lumen Boutique Hotel",
+              "timezone": "+08:00"
+            },
+            "proseText": "",
+            "events": []
+          }
+    response:
+      status: 400
+      statusText: Bad Request
+      headers:
+        - name: content-type
+          value: application/json; charset=utf-8
+        - name: x-request-id
+          value: c9a6bafc-6818-4ea3-8795-4ca8b5988abd
+      body:
+        type: json
+        data: |-
+          {
+            "error": {
+              "code": "INVALID_REQUEST",
+              "message": "The request is not valid. Check: morningDate.",
+              "retry": "no",
+              "fields": [
+                {
+                  "field": "morningDate",
+                  "problem": "is missing; it must be text with a date, such as 2026-05-30"
+                }
+              ],
+              "requestId": "c9a6bafc-6818-4ea3-8795-4ca8b5988abd"
+            }
+          }
+  - name: 400 event without a description
+    request:
+      url: "{{baseUrl}}/handover"
+      method: POST
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "hotel": {
+              "id": "lumen-sg",
+              "name": "Lumen Boutique Hotel",
+              "timezone": "+08:00"
+            },
+            "proseText": "",
+            "morningDate": "2026-05-30",
+            "events": [
+              {
+                "id": "evt_0001",
+                "timestamp": "2026-05-26T01:15:00+08:00",
+                "type": "maintenance",
+                "room": "112",
+                "guest": null,
+                "status": "unresolved"
+              }
+            ]
+          }
+    response:
+      status: 400
+      statusText: Bad Request
+      headers:
+        - name: content-type
+          value: application/json; charset=utf-8
+        - name: x-request-id
+          value: 04de5e98-f4a4-422c-b350-889674f49085
+      body:
+        type: json
+        data: |-
+          {
+            "error": {
+              "code": "INVALID_REQUEST",
+              "message": "The request is not valid. Check: events.0.description.",
+              "retry": "no",
+              "fields": [
+                {
+                  "field": "events.0.description",
+                  "problem": "is missing; it must be text"
+                }
+              ],
+              "requestId": "04de5e98-f4a4-422c-b350-889674f49085"
+            }
+          }
+  - name: 400 every field is missing
+    request:
+      url: "{{baseUrl}}/handover"
+      method: POST
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: "{}"
+    response:
+      status: 400
+      statusText: Bad Request
+      headers:
+        - name: content-type
+          value: application/json; charset=utf-8
+        - name: x-request-id
+          value: 504ed513-6ad7-42ba-bebb-5bf7def4263b
+      body:
+        type: json
+        data: |-
+          {
+            "error": {
+              "code": "INVALID_REQUEST",
+              "message": "The request is not valid. Check: hotel, events, proseText, morningDate.",
+              "retry": "no",
+              "fields": [
+                {
+                  "field": "hotel",
+                  "problem": "is missing; it must be an object"
+                },
+                {
+                  "field": "events",
+                  "problem": "is missing; it must be a list"
+                },
+                {
+                  "field": "proseText",
+                  "problem": "is missing; it must be text"
+                },
+                {
+                  "field": "morningDate",
+                  "problem": "is missing; it must be text with a date, such as 2026-05-30"
+                }
+              ],
+              "requestId": "504ed513-6ad7-42ba-bebb-5bf7def4263b"
+            }
+          }

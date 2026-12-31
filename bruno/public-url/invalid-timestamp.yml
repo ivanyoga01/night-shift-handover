@@ -54,3 +54,337 @@ runtime:
     - expression: res.body.error.fields[0].problem
       operator: contains
       value: "has no offset"
+
+docs: |-
+  Each example shows one reason.
+examples:
+  - name: 400 no offset
+    request:
+      url: "{{baseUrl}}/handover"
+      method: POST
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "hotel": {
+              "id": "lumen-sg",
+              "name": "Lumen Boutique Hotel",
+              "timezone": "+08:00"
+            },
+            "events": [
+              {
+                "id": "evt_0001",
+                "timestamp": "2026-05-26T01:15:00",
+                "type": "maintenance",
+                "room": "112",
+                "guest": null,
+                "description": "Aircon not cooling.",
+                "status": "unresolved"
+              }
+            ],
+            "proseText": "",
+            "morningDate": "2026-05-30"
+          }
+    response:
+      status: 400
+      statusText: Bad Request
+      headers:
+        - name: content-type
+          value: application/json; charset=utf-8
+        - name: x-request-id
+          value: 7619a421-1d32-4b5e-8d20-22edd6ddefc2
+      body:
+        type: json
+        data: |-
+          {
+            "error": {
+              "code": "INVALID_REQUEST",
+              "message": "The request is not valid. Check: events.0.timestamp.",
+              "retry": "no",
+              "fields": [
+                {
+                  "field": "events.0.timestamp",
+                  "problem": "has no offset; it must end with Z or an offset, such as 2026-05-30T01:15:00+08:00"
+                }
+              ],
+              "requestId": "7619a421-1d32-4b5e-8d20-22edd6ddefc2"
+            }
+          }
+  - name: 400 wrong format
+    request:
+      url: "{{baseUrl}}/handover"
+      method: POST
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "hotel": {
+              "id": "lumen-sg",
+              "name": "Lumen Boutique Hotel",
+              "timezone": "+08:00"
+            },
+            "events": [
+              {
+                "id": "evt_0001",
+                "timestamp": "26 May 2026 01:15",
+                "type": "maintenance",
+                "room": "112",
+                "guest": null,
+                "description": "Aircon not cooling.",
+                "status": "unresolved"
+              }
+            ],
+            "proseText": "",
+            "morningDate": "2026-05-30"
+          }
+    response:
+      status: 400
+      statusText: Bad Request
+      headers:
+        - name: content-type
+          value: application/json; charset=utf-8
+        - name: x-request-id
+          value: 55688167-9dde-4c5b-be08-bf1fade56fcd
+      body:
+        type: json
+        data: |-
+          {
+            "error": {
+              "code": "INVALID_REQUEST",
+              "message": "The request is not valid. Check: events.0.timestamp.",
+              "retry": "no",
+              "fields": [
+                {
+                  "field": "events.0.timestamp",
+                  "problem": "has the wrong format; it must be ISO 8601, such as 2026-05-30T01:15:00+08:00"
+                }
+              ],
+              "requestId": "55688167-9dde-4c5b-be08-bf1fade56fcd"
+            }
+          }
+  - name: 400 date does not exist
+    request:
+      url: "{{baseUrl}}/handover"
+      method: POST
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "hotel": {
+              "id": "lumen-sg",
+              "name": "Lumen Boutique Hotel",
+              "timezone": "+08:00"
+            },
+            "events": [
+              {
+                "id": "evt_0001",
+                "timestamp": "2026-02-30T01:15:00+08:00",
+                "type": "maintenance",
+                "room": "112",
+                "guest": null,
+                "description": "Aircon not cooling.",
+                "status": "unresolved"
+              }
+            ],
+            "proseText": "",
+            "morningDate": "2026-05-30"
+          }
+    response:
+      status: 400
+      statusText: Bad Request
+      headers:
+        - name: content-type
+          value: application/json; charset=utf-8
+        - name: x-request-id
+          value: a43212c3-6bcd-478b-b385-27f0d3ef2032
+      body:
+        type: json
+        data: |-
+          {
+            "error": {
+              "code": "INVALID_REQUEST",
+              "message": "The request is not valid. Check: events.0.timestamp.",
+              "retry": "no",
+              "fields": [
+                {
+                  "field": "events.0.timestamp",
+                  "problem": "has a date that does not exist; it must be a real one, such as 2026-05-30T01:15:00+08:00"
+                }
+              ],
+              "requestId": "a43212c3-6bcd-478b-b385-27f0d3ef2032"
+            }
+          }
+  - name: 400 time does not exist
+    request:
+      url: "{{baseUrl}}/handover"
+      method: POST
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "hotel": {
+              "id": "lumen-sg",
+              "name": "Lumen Boutique Hotel",
+              "timezone": "+08:00"
+            },
+            "events": [
+              {
+                "id": "evt_0001",
+                "timestamp": "2026-05-26T25:15:00+08:00",
+                "type": "maintenance",
+                "room": "112",
+                "guest": null,
+                "description": "Aircon not cooling.",
+                "status": "unresolved"
+              }
+            ],
+            "proseText": "",
+            "morningDate": "2026-05-30"
+          }
+    response:
+      status: 400
+      statusText: Bad Request
+      headers:
+        - name: content-type
+          value: application/json; charset=utf-8
+        - name: x-request-id
+          value: bf41c62c-8026-4acc-8e2d-e600d73a35bc
+      body:
+        type: json
+        data: |-
+          {
+            "error": {
+              "code": "INVALID_REQUEST",
+              "message": "The request is not valid. Check: events.0.timestamp.",
+              "retry": "no",
+              "fields": [
+                {
+                  "field": "events.0.timestamp",
+                  "problem": "has a time that does not exist; it must be from 00:00:00 to 23:59:59, such as 2026-05-30T01:15:00+08:00"
+                }
+              ],
+              "requestId": "bf41c62c-8026-4acc-8e2d-e600d73a35bc"
+            }
+          }
+  - name: 400 offset does not exist
+    request:
+      url: "{{baseUrl}}/handover"
+      method: POST
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "hotel": {
+              "id": "lumen-sg",
+              "name": "Lumen Boutique Hotel",
+              "timezone": "+08:00"
+            },
+            "events": [
+              {
+                "id": "evt_0001",
+                "timestamp": "2026-05-26T01:15:00+27:00",
+                "type": "maintenance",
+                "room": "112",
+                "guest": null,
+                "description": "Aircon not cooling.",
+                "status": "unresolved"
+              }
+            ],
+            "proseText": "",
+            "morningDate": "2026-05-30"
+          }
+    response:
+      status: 400
+      statusText: Bad Request
+      headers:
+        - name: content-type
+          value: application/json; charset=utf-8
+        - name: x-request-id
+          value: 086b7f24-f8ab-437f-bea7-ef80e019f67b
+      body:
+        type: json
+        data: |-
+          {
+            "error": {
+              "code": "INVALID_REQUEST",
+              "message": "The request is not valid. Check: events.0.timestamp.",
+              "retry": "no",
+              "fields": [
+                {
+                  "field": "events.0.timestamp",
+                  "problem": "has an offset that does not exist; it must be a real one, such as 2026-05-30T01:15:00+08:00"
+                }
+              ],
+              "requestId": "086b7f24-f8ab-437f-bea7-ef80e019f67b"
+            }
+          }
+  - name: 400 year out of range
+    request:
+      url: "{{baseUrl}}/handover"
+      method: POST
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "hotel": {
+              "id": "lumen-sg",
+              "name": "Lumen Boutique Hotel",
+              "timezone": "+08:00"
+            },
+            "events": [
+              {
+                "id": "evt_0001",
+                "timestamp": "1999-05-26T01:15:00+08:00",
+                "type": "maintenance",
+                "room": "112",
+                "guest": null,
+                "description": "Aircon not cooling.",
+                "status": "unresolved"
+              }
+            ],
+            "proseText": "",
+            "morningDate": "2026-05-30"
+          }
+    response:
+      status: 400
+      statusText: Bad Request
+      headers:
+        - name: content-type
+          value: application/json; charset=utf-8
+        - name: x-request-id
+          value: 7794004e-de37-4cf9-a060-67db4918a279
+      body:
+        type: json
+        data: |-
+          {
+            "error": {
+              "code": "INVALID_REQUEST",
+              "message": "The request is not valid. Check: events.0.timestamp.",
+              "retry": "no",
+              "fields": [
+                {
+                  "field": "events.0.timestamp",
+                  "problem": "has a year out of range; it must be from 2000 to 2099, such as 2026-05-30T01:15:00+08:00"
+                }
+              ],
+              "requestId": "7794004e-de37-4cf9-a060-67db4918a279"
+            }
+          }

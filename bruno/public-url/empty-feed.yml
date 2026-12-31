@@ -1,7 +1,7 @@
 info:
   name: Empty feed
   type: http
-  seq: 3
+  seq: 4
 
 http:
   method: POST
@@ -43,3 +43,46 @@ runtime:
     - expression: res.body.warnings[0]
       operator: contains
       value: "No input received"
+
+docs: |-
+  No input gives a warning, not an all-clear.
+examples:
+  - name: 200 with a warning
+    request:
+      url: "{{baseUrl}}/handover"
+      method: POST
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "hotel": {
+              "id": "lumen-sg",
+              "name": "Lumen Boutique Hotel",
+              "timezone": "+08:00"
+            },
+            "events": [],
+            "proseText": "",
+            "morningDate": "2026-05-30"
+          }
+    response:
+      status: 200
+      statusText: OK
+      headers:
+        - name: content-type
+          value: application/json; charset=utf-8
+        - name: x-request-id
+          value: 54e5022b-5207-4cd1-b5cd-a3faafcf0798
+      body:
+        type: json
+        data: |-
+          {
+            "morningDate": "2026-05-30",
+            "items": [],
+            "sources": {},
+            "warnings": [
+              "No input received; verify the feed."
+            ]
+          }

@@ -1,0 +1,168 @@
+info:
+  name: Invalid timezone
+  type: http
+  seq: 9
+
+http:
+  method: POST
+  url: "{{baseUrl}}/handover"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "hotel": {
+          "id": "lumen-sg",
+          "name": "Lumen Boutique Hotel",
+          "timezone": "Asia/Singapore"
+        },
+        "events": [
+          {
+            "id": "evt_0001",
+            "timestamp": "2026-05-26T01:15:00+08:00",
+            "type": "maintenance",
+            "room": "112",
+            "guest": null,
+            "description": "Aircon not cooling.",
+            "status": "unresolved"
+          }
+        ],
+        "proseText": "",
+        "morningDate": "2026-05-30"
+      }
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "400"
+    - expression: res.body.error.code
+      operator: eq
+      value: "INVALID_REQUEST"
+    - expression: res.body.error.retry
+      operator: eq
+      value: "no"
+    - expression: res.body.error.requestId
+      operator: isDefined
+    - expression: res.body.error.fields[0].field
+      operator: eq
+      value: "hotel.timezone"
+    - expression: res.body.error.fields[0].problem
+      operator: contains
+      value: "has the wrong format"
+
+docs: |-
+  The timezone must be an offset, because the events use offsets too.
+examples:
+  - name: 400 name instead of an offset
+    request:
+      url: "{{baseUrl}}/handover"
+      method: POST
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "hotel": {
+              "id": "lumen-sg",
+              "name": "Lumen Boutique Hotel",
+              "timezone": "Asia/Singapore"
+            },
+            "events": [
+              {
+                "id": "evt_0001",
+                "timestamp": "2026-05-26T01:15:00+08:00",
+                "type": "maintenance",
+                "room": "112",
+                "guest": null,
+                "description": "Aircon not cooling.",
+                "status": "unresolved"
+              }
+            ],
+            "proseText": "",
+            "morningDate": "2026-05-30"
+          }
+    response:
+      status: 400
+      statusText: Bad Request
+      headers:
+        - name: content-type
+          value: application/json; charset=utf-8
+        - name: x-request-id
+          value: 7ca57339-4f10-44eb-a543-927601234dff
+      body:
+        type: json
+        data: |-
+          {
+            "error": {
+              "code": "INVALID_REQUEST",
+              "message": "The request is not valid. Check: hotel.timezone.",
+              "retry": "no",
+              "fields": [
+                {
+                  "field": "hotel.timezone",
+                  "problem": "has the wrong format; it must be an offset, not a name, such as +08:00"
+                }
+              ],
+              "requestId": "7ca57339-4f10-44eb-a543-927601234dff"
+            }
+          }
+  - name: 400 offset out of range
+    request:
+      url: "{{baseUrl}}/handover"
+      method: POST
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "hotel": {
+              "id": "lumen-sg",
+              "name": "Lumen Boutique Hotel",
+              "timezone": "+25:00"
+            },
+            "events": [
+              {
+                "id": "evt_0001",
+                "timestamp": "2026-05-26T01:15:00+08:00",
+                "type": "maintenance",
+                "room": "112",
+                "guest": null,
+                "description": "Aircon not cooling.",
+                "status": "unresolved"
+              }
+            ],
+            "proseText": "",
+            "morningDate": "2026-05-30"
+          }
+    response:
+      status: 400
+      statusText: Bad Request
+      headers:
+        - name: content-type
+          value: application/json; charset=utf-8
+        - name: x-request-id
+          value: 37904aba-583c-4be1-828b-ae6ebd88d6a9
+      body:
+        type: json
+        data: |-
+          {
+            "error": {
+              "code": "INVALID_REQUEST",
+              "message": "The request is not valid. Check: hotel.timezone.",
+              "retry": "no",
+              "fields": [
+                {
+                  "field": "hotel.timezone",
+                  "problem": "is out of range; it must be from -14:00 to +14:00, such as +08:00"
+                }
+              ],
+              "requestId": "37904aba-583c-4be1-828b-ae6ebd88d6a9"
+            }
+          }

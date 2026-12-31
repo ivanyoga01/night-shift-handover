@@ -1,0 +1,223 @@
+info:
+  name: Invalid text length
+  type: http
+  seq: 10
+
+http:
+  method: POST
+  url: "{{baseUrl}}/handover"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "hotel": {
+          "id": "lumen-sg",
+          "name": "Lumen Boutique Hotel",
+          "timezone": "+08:00"
+        },
+        "events": [
+          {
+            "id": "",
+            "timestamp": "2026-05-26T01:15:00+08:00",
+            "type": "maintenance",
+            "room": "112",
+            "guest": null,
+            "description": "Aircon not cooling.",
+            "status": "unresolved"
+          }
+        ],
+        "proseText": "",
+        "morningDate": "2026-05-30"
+      }
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "400"
+    - expression: res.body.error.code
+      operator: eq
+      value: "INVALID_REQUEST"
+    - expression: res.body.error.retry
+      operator: eq
+      value: "no"
+    - expression: res.body.error.requestId
+      operator: isDefined
+    - expression: res.body.error.fields[0].field
+      operator: eq
+      value: "events.0.id"
+    - expression: res.body.error.fields[0].problem
+      operator: contains
+      value: "is empty"
+
+docs: |-
+  IDs must have 1 to 200 characters, and the hotel ID 1 to 100.
+examples:
+  - name: 400 empty event ID
+    request:
+      url: "{{baseUrl}}/handover"
+      method: POST
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "hotel": {
+              "id": "lumen-sg",
+              "name": "Lumen Boutique Hotel",
+              "timezone": "+08:00"
+            },
+            "events": [
+              {
+                "id": "",
+                "timestamp": "2026-05-26T01:15:00+08:00",
+                "type": "maintenance",
+                "room": "112",
+                "guest": null,
+                "description": "Aircon not cooling.",
+                "status": "unresolved"
+              }
+            ],
+            "proseText": "",
+            "morningDate": "2026-05-30"
+          }
+    response:
+      status: 400
+      statusText: Bad Request
+      headers:
+        - name: content-type
+          value: application/json; charset=utf-8
+        - name: x-request-id
+          value: 0f38b584-b1e2-437d-9cd9-f1cb45080848
+      body:
+        type: json
+        data: |-
+          {
+            "error": {
+              "code": "INVALID_REQUEST",
+              "message": "The request is not valid. Check: events.0.id.",
+              "retry": "no",
+              "fields": [
+                {
+                  "field": "events.0.id",
+                  "problem": "is empty; it must be text of 1 to 200 characters"
+                }
+              ],
+              "requestId": "0f38b584-b1e2-437d-9cd9-f1cb45080848"
+            }
+          }
+  - name: 400 event ID too long
+    request:
+      url: "{{baseUrl}}/handover"
+      method: POST
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "hotel": {
+              "id": "lumen-sg",
+              "name": "Lumen Boutique Hotel",
+              "timezone": "+08:00"
+            },
+            "events": [
+              {
+                "id": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+                "timestamp": "2026-05-26T01:15:00+08:00",
+                "type": "maintenance",
+                "room": "112",
+                "guest": null,
+                "description": "Aircon not cooling.",
+                "status": "unresolved"
+              }
+            ],
+            "proseText": "",
+            "morningDate": "2026-05-30"
+          }
+    response:
+      status: 400
+      statusText: Bad Request
+      headers:
+        - name: content-type
+          value: application/json; charset=utf-8
+        - name: x-request-id
+          value: 97e3833e-fe69-4755-a925-4a5039b6a58e
+      body:
+        type: json
+        data: |-
+          {
+            "error": {
+              "code": "INVALID_REQUEST",
+              "message": "The request is not valid. Check: events.0.id.",
+              "retry": "no",
+              "fields": [
+                {
+                  "field": "events.0.id",
+                  "problem": "is too long; it must be text of 1 to 200 characters"
+                }
+              ],
+              "requestId": "97e3833e-fe69-4755-a925-4a5039b6a58e"
+            }
+          }
+  - name: 400 empty hotel ID
+    request:
+      url: "{{baseUrl}}/handover"
+      method: POST
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "hotel": {
+              "id": "",
+              "name": "Lumen Boutique Hotel",
+              "timezone": "+08:00"
+            },
+            "events": [
+              {
+                "id": "evt_0001",
+                "timestamp": "2026-05-26T01:15:00+08:00",
+                "type": "maintenance",
+                "room": "112",
+                "guest": null,
+                "description": "Aircon not cooling.",
+                "status": "unresolved"
+              }
+            ],
+            "proseText": "",
+            "morningDate": "2026-05-30"
+          }
+    response:
+      status: 400
+      statusText: Bad Request
+      headers:
+        - name: content-type
+          value: application/json; charset=utf-8
+        - name: x-request-id
+          value: 6a49a5e3-7ce5-436a-822b-17250ca8a98c
+      body:
+        type: json
+        data: |-
+          {
+            "error": {
+              "code": "INVALID_REQUEST",
+              "message": "The request is not valid. Check: hotel.id.",
+              "retry": "no",
+              "fields": [
+                {
+                  "field": "hotel.id",
+                  "problem": "is empty; it must be text of 1 to 100 characters"
+                }
+              ],
+              "requestId": "6a49a5e3-7ce5-436a-822b-17250ca8a98c"
+            }
+          }

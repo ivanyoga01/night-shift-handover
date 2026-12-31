@@ -1,7 +1,7 @@
 info:
-  name: Rate limit (local only)
+  name: Rate limit
   type: http
-  seq: 9
+  seq: 2
   tags:
     - local-fault
 
@@ -44,4 +44,52 @@ runtime:
       operator: isDefined
 
 docs: |-
-  Needs `npm run start:blocked`, which starts with the limit already used up. Never run it against production.
+  Start the service with `npm run start:blocked`. Its limit is 0, so the first request is already over it.
+  The normal limit is 30 requests per minute for each client.
+examples:
+  - name: 429 over the limit (limit set to 0)
+    description: "Real response from a local service whose limit is 0. Start command: npm run start:blocked"
+    request:
+      url: "{{baseUrl}}/handover"
+      method: POST
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "hotel": {
+              "id": "lumen-sg",
+              "name": "Lumen Boutique Hotel",
+              "timezone": "+08:00"
+            },
+            "events": [],
+            "proseText": "",
+            "morningDate": "2026-05-30"
+          }
+    response:
+      status: 429
+      statusText: Too Many Requests
+      headers:
+        - name: content-type
+          value: application/json; charset=utf-8
+        - name: x-request-id
+          value: 2b999bd7-a16a-4040-abe9-fd16343053eb
+        - name: ratelimit-policy
+          value: 0;w=60
+        - name: ratelimit
+          value: limit=0, remaining=0, reset=60
+        - name: retry-after
+          value: "60"
+      body:
+        type: json
+        data: |-
+          {
+            "error": {
+              "code": "RATE_LIMITED",
+              "message": "Too many requests in a short time. The Retry-After header gives the seconds to wait.",
+              "retry": "later",
+              "requestId": "2b999bd7-a16a-4040-abe9-fd16343053eb"
+            }
+          }

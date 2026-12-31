@@ -1,3 +1,15 @@
 opencollection: "1.0.0"
 info:
   name: night-shift-handover
+docs: |-
+  # Night-shift handover
+
+  Choose an environment first: `Local` for a service on your own computer, `Production` for the public URL.
+
+  | Folder | Works with | Needs |
+  | --- | --- | --- |
+  | **Public URL and local** | Both | The normal service (`npm run dev`) |
+  | **Local only** | `Local` | The start command in the description of each request |
+
+  Every request has saved examples: open the arrow beside a request in the sidebar. They are real responses,
+  recorded by `npm run bruno:capture`. The name says when an example comes from a fake model or a special start command.

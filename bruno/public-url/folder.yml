@@ -1,0 +1,14 @@
+info:
+  name: Public URL and local
+  type: folder
+  seq: 1
+request:
+  auth: inherit
+docs:
+  content: |-
+    These requests work with the public URL and with a local service.
+
+    - The first request to the public URL can take about a minute, because the free plan stops idle services.
+    - Only the two handover requests call Gemini. The others are answered without it.
+    - The public URL allows 30 requests per minute.
+  type: text/markdown

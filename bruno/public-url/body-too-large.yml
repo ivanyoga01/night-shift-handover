@@ -1,0 +1,108 @@
+info:
+  name: Body too large
+  type: http
+  seq: 11
+
+http:
+  method: POST
+  url: "{{baseUrl}}/handover"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "hotel": {
+          "id": "lumen-sg",
+          "name": "Lumen Boutique Hotel",
+          "timezone": "+08:00"
+        },
+        "events": [
+          {
+            "id": "evt_0001",
+            "timestamp": "2026-05-26T01:15:00+08:00",
+            "type": "maintenance",
+            "room": "112",
+            "guest": null,
+            "description": "Aircon not cooling.",
+            "status": "unresolved"
+          }
+        ],
+        "proseText": "The script replaces this with 1,100,000 characters.",
+        "morningDate": "2026-05-30"
+      }
+
+runtime:
+  scripts:
+    - type: before-request
+      code: |-
+        const body = req.getBody();
+        body.proseText = 'x'.repeat(1100000);
+        req.setBody(body);
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "413"
+    - expression: res.body.error.code
+      operator: eq
+      value: "BODY_TOO_LARGE"
+    - expression: res.body.error.retry
+      operator: eq
+      value: "no"
+    - expression: res.body.error.requestId
+      operator: isDefined
+
+docs: |-
+  The limit is 1 MB. A script makes the large text, so that this file stays small.
+examples:
+  - name: 413 body over 1 MB
+    description: The response is real. In the request, the long text is replaced by a description of it.
+    request:
+      url: "{{baseUrl}}/handover"
+      method: POST
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "hotel": {
+              "id": "lumen-sg",
+              "name": "Lumen Boutique Hotel",
+              "timezone": "+08:00"
+            },
+            "events": [
+              {
+                "id": "evt_0001",
+                "timestamp": "2026-05-26T01:15:00+08:00",
+                "type": "maintenance",
+                "room": "112",
+                "guest": null,
+                "description": "Aircon not cooling.",
+                "status": "unresolved"
+              }
+            ],
+            "proseText": "1,100,000 times the letter x, left out here",
+            "morningDate": "2026-05-30"
+          }
+    response:
+      status: 413
+      statusText: Payload Too Large
+      headers:
+        - name: content-type
+          value: application/json; charset=utf-8
+        - name: x-request-id
+          value: cf655575-ad5a-40cf-a570-bfde9a9877c5
+      body:
+        type: json
+        data: |-
+          {
+            "error": {
+              "code": "BODY_TOO_LARGE",
+              "message": "The body is larger than 1 MB.",
+              "retry": "no",
+              "requestId": "cf655575-ad5a-40cf-a570-bfde9a9877c5"
+            }
+          }

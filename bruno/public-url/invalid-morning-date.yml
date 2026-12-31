@@ -44,3 +44,187 @@ runtime:
     - expression: res.body.error.fields[0].problem
       operator: contains
       value: "is a date that does not exist"
+
+docs: |-
+  Each example shows one reason.
+examples:
+  - name: 400 date does not exist
+    request:
+      url: "{{baseUrl}}/handover"
+      method: POST
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "hotel": {
+              "id": "lumen-sg",
+              "name": "Lumen Boutique Hotel",
+              "timezone": "+08:00"
+            },
+            "events": [],
+            "proseText": "",
+            "morningDate": "2026-02-30"
+          }
+    response:
+      status: 400
+      statusText: Bad Request
+      headers:
+        - name: content-type
+          value: application/json; charset=utf-8
+        - name: x-request-id
+          value: adea1709-6067-4a24-8946-eaeb778db2ca
+      body:
+        type: json
+        data: |-
+          {
+            "error": {
+              "code": "INVALID_REQUEST",
+              "message": "The request is not valid. Check: morningDate.",
+              "retry": "no",
+              "fields": [
+                {
+                  "field": "morningDate",
+                  "problem": "is a date that does not exist; it must be a real one, such as 2026-05-30"
+                }
+              ],
+              "requestId": "adea1709-6067-4a24-8946-eaeb778db2ca"
+            }
+          }
+  - name: 400 wrong format
+    request:
+      url: "{{baseUrl}}/handover"
+      method: POST
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "hotel": {
+              "id": "lumen-sg",
+              "name": "Lumen Boutique Hotel",
+              "timezone": "+08:00"
+            },
+            "events": [],
+            "proseText": "",
+            "morningDate": "30/05/2026"
+          }
+    response:
+      status: 400
+      statusText: Bad Request
+      headers:
+        - name: content-type
+          value: application/json; charset=utf-8
+        - name: x-request-id
+          value: f8b8a61c-3489-4764-b140-2fc330b61596
+      body:
+        type: json
+        data: |-
+          {
+            "error": {
+              "code": "INVALID_REQUEST",
+              "message": "The request is not valid. Check: morningDate.",
+              "retry": "no",
+              "fields": [
+                {
+                  "field": "morningDate",
+                  "problem": "has the wrong format; it must be YYYY-MM-DD, such as 2026-05-30"
+                }
+              ],
+              "requestId": "f8b8a61c-3489-4764-b140-2fc330b61596"
+            }
+          }
+  - name: 400 year out of range
+    request:
+      url: "{{baseUrl}}/handover"
+      method: POST
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "hotel": {
+              "id": "lumen-sg",
+              "name": "Lumen Boutique Hotel",
+              "timezone": "+08:00"
+            },
+            "events": [],
+            "proseText": "",
+            "morningDate": "1999-05-30"
+          }
+    response:
+      status: 400
+      statusText: Bad Request
+      headers:
+        - name: content-type
+          value: application/json; charset=utf-8
+        - name: x-request-id
+          value: 6cde0fcf-d4a8-45ca-95a6-d98123489b36
+      body:
+        type: json
+        data: |-
+          {
+            "error": {
+              "code": "INVALID_REQUEST",
+              "message": "The request is not valid. Check: morningDate.",
+              "retry": "no",
+              "fields": [
+                {
+                  "field": "morningDate",
+                  "problem": "has a year out of range; it must be from 2000 to 2099, such as 2026-05-30"
+                }
+              ],
+              "requestId": "6cde0fcf-d4a8-45ca-95a6-d98123489b36"
+            }
+          }
+  - name: 400 wrong type
+    request:
+      url: "{{baseUrl}}/handover"
+      method: POST
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "hotel": {
+              "id": "lumen-sg",
+              "name": "Lumen Boutique Hotel",
+              "timezone": "+08:00"
+            },
+            "events": [],
+            "proseText": "",
+            "morningDate": 20260530
+          }
+    response:
+      status: 400
+      statusText: Bad Request
+      headers:
+        - name: content-type
+          value: application/json; charset=utf-8
+        - name: x-request-id
+          value: 7a11d318-ee39-4e98-9dc1-2731226f54c4
+      body:
+        type: json
+        data: |-
+          {
+            "error": {
+              "code": "INVALID_REQUEST",
+              "message": "The request is not valid. Check: morningDate.",
+              "retry": "no",
+              "fields": [
+                {
+                  "field": "morningDate",
+                  "problem": "has the wrong type; it must be text with a date, such as 2026-05-30"
+                }
+              ],
+              "requestId": "7a11d318-ee39-4e98-9dc1-2731226f54c4"
+            }
+          }

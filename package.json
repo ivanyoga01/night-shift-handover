@@ -17,6 +17,7 @@
     "test": "vitest run",
     "test:unit": "vitest run tests/unit",
     "test:e2e": "vitest run tests/e2e",
+    "bruno:capture": "tsx scripts/capture-examples.ts",
     "check:live": "tsx --env-file-if-exists=.env scripts/check-live.ts"
   },
   "dependencies": {
@@ -35,6 +36,7 @@
     "supertest": "^7.3.2",
     "tsx": "^4.23.18",
     "typescript": "^7.1.2",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "yaml": "^2.9.1"
   }
 }

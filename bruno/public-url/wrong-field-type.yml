@@ -54,3 +54,341 @@ runtime:
     - expression: res.body.error.fields[0].problem
       operator: contains
       value: "has the wrong type; it must be text or null"
+
+docs: |-
+  Each example shows one field with another type than expected.
+examples:
+  - name: 400 room is a number
+    request:
+      url: "{{baseUrl}}/handover"
+      method: POST
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "hotel": {
+              "id": "lumen-sg",
+              "name": "Lumen Boutique Hotel",
+              "timezone": "+08:00"
+            },
+            "events": [
+              {
+                "id": "evt_0001",
+                "timestamp": "2026-05-26T01:15:00+08:00",
+                "type": "maintenance",
+                "room": 112,
+                "guest": null,
+                "description": "Aircon not cooling.",
+                "status": "unresolved"
+              }
+            ],
+            "proseText": "",
+            "morningDate": "2026-05-30"
+          }
+    response:
+      status: 400
+      statusText: Bad Request
+      headers:
+        - name: content-type
+          value: application/json; charset=utf-8
+        - name: x-request-id
+          value: f6be07b8-d6d0-4b5d-a47a-5f30dad57119
+      body:
+        type: json
+        data: |-
+          {
+            "error": {
+              "code": "INVALID_REQUEST",
+              "message": "The request is not valid. Check: events.0.room.",
+              "retry": "no",
+              "fields": [
+                {
+                  "field": "events.0.room",
+                  "problem": "has the wrong type; it must be text or null, such as \"112\""
+                }
+              ],
+              "requestId": "f6be07b8-d6d0-4b5d-a47a-5f30dad57119"
+            }
+          }
+  - name: 400 events is not a list
+    request:
+      url: "{{baseUrl}}/handover"
+      method: POST
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "hotel": {
+              "id": "lumen-sg",
+              "name": "Lumen Boutique Hotel",
+              "timezone": "+08:00"
+            },
+            "events": "none",
+            "proseText": "",
+            "morningDate": "2026-05-30"
+          }
+    response:
+      status: 400
+      statusText: Bad Request
+      headers:
+        - name: content-type
+          value: application/json; charset=utf-8
+        - name: x-request-id
+          value: 9c9ae3ee-27e0-421f-947c-c5838d8c4798
+      body:
+        type: json
+        data: |-
+          {
+            "error": {
+              "code": "INVALID_REQUEST",
+              "message": "The request is not valid. Check: events.",
+              "retry": "no",
+              "fields": [
+                {
+                  "field": "events",
+                  "problem": "has the wrong type; it must be a list"
+                }
+              ],
+              "requestId": "9c9ae3ee-27e0-421f-947c-c5838d8c4798"
+            }
+          }
+  - name: 400 hotel is not an object
+    request:
+      url: "{{baseUrl}}/handover"
+      method: POST
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "hotel": "Lumen Boutique Hotel",
+            "events": [
+              {
+                "id": "evt_0001",
+                "timestamp": "2026-05-26T01:15:00+08:00",
+                "type": "maintenance",
+                "room": 112,
+                "guest": null,
+                "description": "Aircon not cooling.",
+                "status": "unresolved"
+              }
+            ],
+            "proseText": "",
+            "morningDate": "2026-05-30"
+          }
+    response:
+      status: 400
+      statusText: Bad Request
+      headers:
+        - name: content-type
+          value: application/json; charset=utf-8
+        - name: x-request-id
+          value: 6e83ef0e-8ee9-4905-acb6-0348d18df855
+      body:
+        type: json
+        data: |-
+          {
+            "error": {
+              "code": "INVALID_REQUEST",
+              "message": "The request is not valid. Check: hotel, events.0.room.",
+              "retry": "no",
+              "fields": [
+                {
+                  "field": "hotel",
+                  "problem": "has the wrong type; it must be an object"
+                },
+                {
+                  "field": "events.0.room",
+                  "problem": "has the wrong type; it must be text or null, such as \"112\""
+                }
+              ],
+              "requestId": "6e83ef0e-8ee9-4905-acb6-0348d18df855"
+            }
+          }
+  - name: 400 description is null
+    request:
+      url: "{{baseUrl}}/handover"
+      method: POST
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "hotel": {
+              "id": "lumen-sg",
+              "name": "Lumen Boutique Hotel",
+              "timezone": "+08:00"
+            },
+            "events": [
+              {
+                "id": "evt_0001",
+                "timestamp": "2026-05-26T01:15:00+08:00",
+                "type": "maintenance",
+                "room": 112,
+                "guest": null,
+                "description": null,
+                "status": "unresolved"
+              }
+            ],
+            "proseText": "",
+            "morningDate": "2026-05-30"
+          }
+    response:
+      status: 400
+      statusText: Bad Request
+      headers:
+        - name: content-type
+          value: application/json; charset=utf-8
+        - name: x-request-id
+          value: c4c65fe4-2ece-4af6-b633-67032a99b746
+      body:
+        type: json
+        data: |-
+          {
+            "error": {
+              "code": "INVALID_REQUEST",
+              "message": "The request is not valid. Check: events.0.room, events.0.description.",
+              "retry": "no",
+              "fields": [
+                {
+                  "field": "events.0.room",
+                  "problem": "has the wrong type; it must be text or null, such as \"112\""
+                },
+                {
+                  "field": "events.0.description",
+                  "problem": "has the wrong type; it must be text"
+                }
+              ],
+              "requestId": "c4c65fe4-2ece-4af6-b633-67032a99b746"
+            }
+          }
+  - name: 400 body is a list
+    request:
+      url: "{{baseUrl}}/handover"
+      method: POST
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          [
+            {
+              "hotel": {
+                "id": "lumen-sg",
+                "name": "Lumen Boutique Hotel",
+                "timezone": "+08:00"
+              },
+              "events": [
+                {
+                  "id": "evt_0001",
+                  "timestamp": "2026-05-26T01:15:00+08:00",
+                  "type": "maintenance",
+                  "room": 112,
+                  "guest": null,
+                  "description": "Aircon not cooling.",
+                  "status": "unresolved"
+                }
+              ],
+              "proseText": "",
+              "morningDate": "2026-05-30"
+            }
+          ]
+    response:
+      status: 400
+      statusText: Bad Request
+      headers:
+        - name: content-type
+          value: application/json; charset=utf-8
+        - name: x-request-id
+          value: 50f76b9b-99c7-4a00-9bfb-9c738d379a8a
+      body:
+        type: json
+        data: |-
+          {
+            "error": {
+              "code": "INVALID_REQUEST",
+              "message": "The request is not valid. Check: body.",
+              "retry": "no",
+              "fields": [
+                {
+                  "field": "body",
+                  "problem": "has the wrong type; it must be a JSON object, sent as application/json"
+                }
+              ],
+              "requestId": "50f76b9b-99c7-4a00-9bfb-9c738d379a8a"
+            }
+          }
+  - name: 400 several fields at once
+    request:
+      url: "{{baseUrl}}/handover"
+      method: POST
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "hotel": {
+              "id": "lumen-sg",
+              "name": "Lumen Boutique Hotel",
+              "timezone": "+08:00"
+            },
+            "events": [
+              {
+                "id": "evt_0001",
+                "timestamp": "2026-05-26T01:15:00+08:00",
+                "type": "maintenance",
+                "room": 112,
+                "guest": null,
+                "description": "Aircon not cooling.",
+                "status": null
+              }
+            ],
+            "proseText": null,
+            "morningDate": "2026-05-30"
+          }
+    response:
+      status: 400
+      statusText: Bad Request
+      headers:
+        - name: content-type
+          value: application/json; charset=utf-8
+        - name: x-request-id
+          value: e31a8252-9011-483a-be13-143595752df0
+      body:
+        type: json
+        data: |-
+          {
+            "error": {
+              "code": "INVALID_REQUEST",
+              "message": "The request is not valid. Check: events.0.room, events.0.status, proseText.",
+              "retry": "no",
+              "fields": [
+                {
+                  "field": "events.0.room",
+                  "problem": "has the wrong type; it must be text or null, such as \"112\""
+                },
+                {
+                  "field": "events.0.status",
+                  "problem": "has the wrong type; it must be text"
+                },
+                {
+                  "field": "proseText",
+                  "problem": "has the wrong type; it must be text"
+                }
+              ],
+              "requestId": "e31a8252-9011-483a-be13-143595752df0"
+            }
+          }
