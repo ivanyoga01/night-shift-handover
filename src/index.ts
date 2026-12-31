@@ -1,6 +1,13 @@
 import { createApp } from './app.js';
+import { readConfig } from './config.js';
 import { logger } from './logger.js';
 import { createModel } from './services/create-model.js';
 
-const port = Number(process.env.PORT ?? 3000);
-createApp({ model: createModel(process.env) }).listen(port, () => logger.info('service started', { port }));
+try {
+  const config = readConfig(process.env);
+  createApp({ model: createModel(process.env), config })
+    .listen(config.port, () => logger.info('service started', { port: config.port }));
+} catch (error) {
+  logger.error('service did not start', { reason: (error as Error).message });
+  process.exitCode = 1;
+}
