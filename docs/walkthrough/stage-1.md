@@ -24,7 +24,7 @@ the expected tables.
 | `npm test` | 4 files, 72 tests passed |
 | `npm run typecheck` | No errors |
 | `npm run build` | No errors |
-| `npm run start:fake`, then `curl` for both mornings | 200 for both |
+| `npm run dev:fake`, then `curl` for both mornings | 200 for both |
 | `npx @usebruno/cli run --env Local` in `bruno/` | 3 requests, 27 of 27 assertions passed (CLI 4.4.0) |
 
 Both handovers were also read line by line against the source files.
