@@ -3,6 +3,7 @@
 A service for hotels. It turns the structured events and the free-text log of the night shift into a handover that a
 morning manager can act on. Items to act on come first, and every item points to its original text.
 
+- The page at `/` shows the handover for a chosen morning, for the sample hotel or for your own JSON.
 - `POST /handover` takes the events, the log and a morning, and returns the handover.
 - Matters that run over several nights are joined into one item, with their current state.
 - Contradictions, missing facts and unclear dates are flagged, not guessed.
@@ -19,7 +20,8 @@ cp .env.example .env
 npm run dev
 ```
 
-Put your own Gemini key and model name in `.env`. The service runs on http://localhost:3000.
+Put your own Gemini key and model name in `.env`. Open http://localhost:3000, choose a morning and select
+"Show handover".
 
 Without a key:
 
@@ -80,10 +82,29 @@ Two requests need a service that fails on purpose. Stop the normal service first
 | `model-failure.yml` | `npm run start:fail` |
 | `rate-limit.yml` | `npm run start:blocked` |
 
+### Special cases in the browser
+
+Choose "My own JSON" on the page and paste one of these.
+
+Empty feed, which gives a warning and not an all-clear:
+
+```json
+{"hotel":{"id":"demo","name":"Demo Hotel","timezone":"+08:00"},"events":[],"proseText":"","morningDate":"2026-05-30"}
+```
+
+HTML in the hotel data, which must appear as plain text:
+
+```json
+{"hotel":{"id":"demo","name":"Demo Hotel","timezone":"+08:00"},"events":[{"id":"html-1","timestamp":"2026-05-29T23:30:00+08:00","type":"note","room":"401","guest":null,"description":"<b>Tap</b> broken <script>alert(1)</script><img src=x onerror=alert(2)>","status":"pending"}],"proseText":"","morningDate":"2026-05-30"}
+```
+
+To see an error and then a successful retry, stop the service, run `npm run start:fail` and show the handover. Then
+stop it, run `npm run dev` and select "Try again" on the open page.
+
 ## Errors
 
 Every error has a `code`, a `message`, `retry` (`now`, `later` or `no`) and a `requestId`, which is also in the
-`X-Request-Id` header and in the logs.
+`X-Request-Id` header and in the logs. For invalid input, `fields` names each field and the exact reason.
 
 ## Deployment
 

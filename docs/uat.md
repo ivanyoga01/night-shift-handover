@@ -4,7 +4,7 @@ Run by Ivan only. Leave "Actual result", "Pass or fail", "Tester" and "Date" emp
 done the step.
 
 Before you start: open the browser view and keep `docs/assessment/data` open for comparison.
-Steps 11, 13 and 15 need the local service; the README will list the commands.
+Steps 11, 13 and 15 need the local service; the README lists the commands.
 
 | # | Step | Expected result | Actual result | Pass or fail | Tester | Date |
 | --- | --- | --- | --- | --- | --- | --- |

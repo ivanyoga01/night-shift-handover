@@ -1,6 +1,6 @@
 # Decisions
 
-Status: stages 1 to 3 are built. Empty sections are filled in when they become true.
+Status: stages 1 to 4 are built. Empty sections are filled in when they become true.
 
 ## Before the timed work
 
@@ -10,7 +10,8 @@ That conversation also covered reading the brief. It is not included in [docs/ti
 ## What we built and what we deliberately skipped
 
 Built so far: `POST /handover` with night windows, reconciliation, priorities and flags, and Gemini for the free-text
-log, input validation, structured logs and a rate limit. There is no browser view and no deployment. The planned scope and the skipped items are in
+log, input validation, structured logs and a rate limit. A browser view shows the
+result. The Docker image is ready, but nothing is deployed yet. The planned scope and the skipped items are in
 [docs/prd.md](docs/prd.md).
 
 ## Reconciliation across nights
@@ -83,4 +84,6 @@ To be written by Ivan.
   test yet.
 - The model decides which rooms are affected and which are only mentioned. Code checks that an affected room is in the
   log, not that the choice is right. See [stage 3](docs/walkthrough/stage-3.md).
+- The model can skip or misread a passage. A skipped line is shown as an item to read, but conclusions that depend on it
+  are missing. See [stage 4](docs/walkthrough/stage-4.md).
 - The rate limit counts in memory, so it works for one instance.
