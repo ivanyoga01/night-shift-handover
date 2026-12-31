@@ -3,7 +3,7 @@
   "framework": "express",
   "functions": {
     "server.ts": {
-      "includeFiles": "docs/assessment/data/**"
+      "includeFiles": "{docs/assessment/data/**,public/index.html}"
     }
   },
   "headers": [
