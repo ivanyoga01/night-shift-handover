@@ -68,19 +68,29 @@ sample mornings with the [expected results](docs/test-plan.md).
 
 ### Bruno
 
-The collection is in [bruno](bruno). Open the folder in Bruno and choose the environment `Local`, or use the command line:
+Open the folder [bruno](bruno) in Bruno 4 and choose the environment `Local`. The arrow beside a request opens its saved
+examples, which are real responses.
+
+| Folder | Works with |
+| --- | --- |
+| Public URL and local | The public URL and the normal local service |
+| Local only | A local service that fails on purpose |
+
+From the command line:
 
 ```sh
 cd bruno
-npx @usebruno/cli run --env Local --exclude-tags local-fault
+npx @usebruno/cli run public-url --env Local
 ```
 
-Two requests need a service that fails on purpose. Stop the normal service first, because they use the same port:
+For the local-only requests, stop the normal service first, because they use the same port:
 
-| Request | Start the service with |
-| --- | --- |
-| `model-failure.yml` | `npm run start:fail` |
-| `rate-limit.yml` | `npm run start:blocked` |
+| Request | Start the service with | Run in `bruno` |
+| --- | --- | --- |
+| Model failure | `npm run start:fail` | `npx @usebruno/cli run local-only/model-failure.yml --env Local` |
+| Rate limit | `npm run start:blocked` | `npx @usebruno/cli run local-only/rate-limit.yml --env Local` |
+
+After a change in the responses, `npm run bruno:capture` records the examples again. It calls Gemini once.
 
 ### Special cases in the browser
 

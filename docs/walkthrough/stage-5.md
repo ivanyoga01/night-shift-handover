@@ -1,0 +1,59 @@
+# Stage 5: headings, Vercel and the Bruno collection
+
+## What was built
+
+Fixes from Ivan's review of the browser view:
+
+- Each `act` heading makes sense alone: the rooms, the action and the object, for example "208: Get the room safe opened and find the
+  guest". The rules work by topic, not by room.
+- When a visit is due on the morning itself, the heading says so: "112: Confirm the aircon repair visit today".
+- "(27–28 May)" could be read as the date of the event. It is now "reported overnight 27–28 May".
+- An error gives its retry advice once. The API has it in the field `retry` and no longer repeats it in `message`.
+
+Hosting: Render asks for a payment card, so the service moved to Vercel. See [deployment.md](../deployment.md) and
+[DECISIONS.md](../../DECISIONS.md#hosting).
+
+Bruno collection:
+
+- 14 requests with 38 saved examples in two folders. "Public URL and local" works anywhere. "Local only" needs a start
+  command, which is in the description of the folder, the request and the example.
+- `npm run bruno:capture` starts its own services, sends every case and saves the real response. It stops when a status is not
+  the expected one. `npm run bruno:capture -- timestamp` records only the matching requests.
+- The two mornings come from the real Gemini model. The six local examples come from a fake model or a limit of 0, and their
+  names say so.
+- Two things in the examples differ from the raw traffic: JSON responses have line breaks added, and the request
+  of more than 1 MB is shortened. Only `Content-Type`, `X-Request-Id` and, for 429, the rate limit headers are kept.
+
+`tests/e2e/bruno-examples.test.ts` sends the saved requests again and compares the answers, so an old example fails the tests. For the
+two mornings it compares the parts that code decides, because the model words its summaries freely. It does not repeat the 1 MB
+request or the local-only examples; the normal API tests cover those errors.
+
+## Problems found and fixed
+
+- **Vercel build failed on types.** Vercel compiles with settings in a temporary folder and did not find the types for Node there. `tsconfig.json` now
+  names the folder with the types. Without the local build this would have shown up in the first deployment.
+- **Vercel ignored the function time.** `maxDuration` in `vercel.json` had no effect on the build output for Express. It is now in `server.ts`,
+  and the build output shows 60 seconds.
+
+## How it was checked
+
+| Command or step | Result |
+| --- | --- |
+| `npm run test:unit` | 122 passed |
+| `npm run test:e2e` | 195 passed |
+| `npm run typecheck` | No errors |
+| `npm run check:live` | Both mornings match the tables |
+| Bruno CLI, folder `public-url`, fake model | 12 requests, 77 of 77 assertions |
+| Bruno CLI, model failure with `start:fail` | 5 of 5 assertions |
+| Bruno CLI, rate limit with `start:blocked` | 6 of 6 assertions |
+| Bruno app 4.4.0, separate window with a copy of the collection | Every example opened; four checked by eye |
+| `vercel build` in a Linux container, then the built function on its own | Health, sample files, empty feed, 400 and 404 as expected |
+| Docker image and `npm start` | Health, page and sample data answer |
+
+Gemini calls: 2, one for `check:live` and one for the examples.
+
+## Not done or not checked
+
+- Nothing is deployed. The CDN, the forwarded header and Gemini from Vercel can only be checked after the deployment.
+- The `Production` environment has a placeholder URL until then.
+- Reading time for the `act` items of 30 May is calculated at about 60 seconds (238 words), not measured with a person.

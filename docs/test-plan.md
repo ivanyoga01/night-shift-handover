@@ -109,24 +109,25 @@ What was checked on 2026-12-31:
 
 - The documentation describes saved response examples but does not show their YAML syntax.
 - The source of `@usebruno/filestore` 0.15.0 writes them as an `examples` list in the request file, each
-  with `request` and `response`. The body is stored as raw text, so malformed JSON should be storable.
-  A request with malformed JSON runs in the CLI. Whether it also works as a saved example is not tested yet.
-- `@usebruno/cli` 4.4.0 reads examples from the request file. That it does not execute them still has to
-  be confirmed by a run.
+  with `request` and `response`. The body is stored as raw text, so a malformed body can be saved too.
+- `@usebruno/cli` 4.4.0 runs the requests and does not execute the examples.
+- Every example opens in the Bruno app 4.4.0.
 
-Each case is its own request with one saved example, because assertions differ per status code.
+Each request has its own assertions and at least one saved example. A request with several reasons for the same status has one example
+for each. `tests/e2e/bruno-examples.test.ts` fails when an example no longer matches the service.
 
-| Case | Expected status | How it is triggered |
-| --- | --- | --- |
-| 29 May | 200 | Normal local service |
-| 30 May | 200 | Normal local service |
-| Empty feed | 200 | Normal local service |
-| Malformed JSON | 400 | Normal local service |
-| Invalid morningDate | 400 | Normal local service |
-| Invalid timestamp | 400 | Normal local service |
-| Wrong field type | 400 | Normal local service |
-| Model failure | 502 | `npm run start:fail` |
-| Rate limit | 429 | `npm run start:blocked` |
-
-The last two carry the tag `local-fault`. Normal and production runs leave them out with `--exclude-tags local-fault`. Their descriptions say how
-they were triggered. The service has no header or parameter that forces a failure.
+| Request | Status | Examples | How it is triggered |
+| --- | --- | --- | --- |
+| Health | 200 | 1 | Normal service |
+| 29 May, 30 May | 200 | 1 each | Normal service, real Gemini |
+| Empty feed | 200 | 1 | Normal service |
+| Invalid morningDate | 400 | 4 | Normal service |
+| Invalid timestamp | 400 | 6 | Normal service |
+| Wrong field type | 400 | 6 | Normal service |
+| Missing field | 400 | 4 | Normal service |
+| Invalid timezone | 400 | 2 | Normal service |
+| Invalid text length | 400 | 3 | Normal service |
+| Malformed JSON | 400 | 2 | Normal service |
+| Body too large | 413 | 1 | Normal service |
+| Model failure | 502 | 5 | `npm run start:fail`, one kind each |
+| Rate limit | 429 | 1 | `npm run start:blocked` |

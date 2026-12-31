@@ -2,7 +2,7 @@
 
 ## What was built
 
-Deployment, prepared before the browser view:
+Deployment, prepared for Render before the browser view (moved to Vercel in [stage 5](stage-5.md)):
 
 - `Dockerfile`: Node 22, separate stages for the build and for production dependencies, runs as the user `node`.
   `.dockerignore` lets in only what the image needs, so `.env`, tests and the fake model never reach the build.

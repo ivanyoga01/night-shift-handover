@@ -119,7 +119,7 @@ evt_0026 sit out of sequence, so code must sort by timestamp and never trust arr
   when no follow-up is recorded.
 - **Affected and mentioned rooms.** Only a room with the matter itself opens, joins or closes a thread. A room that is only
   mentioned, such as the one a guest moved to, does not.
-- **Text length.** Item text has at most 250 characters: room and matter, action, key fact, then what makes it uncertain.
+- **Text length.** Item text has at most 250 characters: rooms and action, key fact, then what makes it uncertain.
   A deadline, a contradiction or an unclear date always stays in the text. Other details are in `flags` and `sources`.
 - **Silence is not resolution.** A thread stays open until an entry says it is resolved.
 

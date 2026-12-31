@@ -1,6 +1,6 @@
 # Decisions
 
-Status: stages 1 to 4 are built. Empty sections are filled in when they become true.
+Status: stages 1 to 5 are built. Empty sections are filled in when they become true.
 
 ## Before the timed work
 

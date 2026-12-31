@@ -82,7 +82,7 @@ Examples are captured last, because a changed response would make them stale.
 
 ## Stage 6: deployment and final docs
 
-Build: Dockerfile, deployment, README with `curl`, DECISIONS.md, UAT handed to Ivan.
+Build: deployment on Vercel, README with `curl`, DECISIONS.md, UAT handed to Ivan.
 
 - Accept when: the public URL answers for 29 and 30 May, and the Bruno production environment passes
   for the cases that are safe to run there.
