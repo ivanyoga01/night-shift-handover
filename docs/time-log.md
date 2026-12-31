@@ -17,5 +17,7 @@ Times are local (UTC+07:00).
 | 2026-12-31 | 18:57 | 19:18 | Headings and wording, move from Render to Vercel, stage 5 |
 | 2026-12-31 | 19:18 | 19:19 | Ivan: UAT and review of stage 5, with a second AI session rerunning the tests |
 | 2026-12-31 | 19:19 | 19:23 | One retry for the model, line for matters resolved tonight |
+| 2026-12-31 | 19:23 | 19:28 | Ivan: deployment, UAT and review, with a second AI session rerunning the tests and testing the live service |
+| 2026-12-31 | 19:28 | 19:34 | Page at `/` on Vercel, public URL in the docs and Bruno |
 
 Ivan took a break during stage 2 while the coding agent kept working. No time was subtracted for it.

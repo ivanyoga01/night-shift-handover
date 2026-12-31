@@ -70,3 +70,21 @@ Two fixes from Ivan's UAT, tests first:
 The waiting text on the page still mentioned a minute for the first request, which came from Render. It now says "a little longer".
 
 Afterwards: 139 unit and 201 e2e tests passed, and the Bruno collection passed 88 of 88 assertions. No Gemini calls.
+
+## After the deployment
+
+The second AI session found that `/` answered with our JSON 404, while `/index.html` worked. The function is built as `index`, so on Vercel
+it answers `/` itself, and it did not contain the page. My local check of the built function had not requested `/`.
+
+- The cause was confirmed first: the local Vercel build gave the same 404.
+- `includeFiles` in `vercel.json` now adds `public/index.html` to the function.
+- A test starts the service with only the files that Vercel gives the function and requests `/`. It failed before the fix. The new Bruno
+  request "Page" checks the live address. The collection now has 15 requests and 39 examples.
+
+| Check | Result |
+| --- | --- |
+| Unit and e2e tests | 139 and 204 passed |
+| `/` on both public URLs | 200, HTML, with the three security headers |
+| Bruno folder "Public URL and local" against Production, once | 13 requests, 81 of 81 assertions, no 429 |
+| The two `curl` lines from the README in Windows PowerShell | 200, morning of 30 May |
+| Browser on the main URL, 29 May | 5 `act`, 5 `pending`, 3 `fyi` items and the line "Resolved tonight: 215, leak" |

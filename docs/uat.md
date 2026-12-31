@@ -33,8 +33,9 @@ Not in the plan above. Run by Ivan against the local service.
 
 | Check | Expected result | Actual result | Pass or fail | Tester | Date |
 | --- | --- | --- | --- | --- | --- |
-| Send `morningDate` 2026-02-30 with Bruno | Rejected, and the message names the field | `INVALID_REQUEST` for `morningDate`. The message gave the rule but not that the date does not exist. Reported; wording changed in 4e18d07, not retested yet | Pass, with a remark | Ivan | 2026-12-31 |
-| Send an event timestamp without an offset with Bruno | Rejected, and the message names the field | `INVALID_REQUEST` for `events.0.timestamp`. The message did not say that the offset was missing. Reported; wording changed in 4e18d07, not retested yet | Pass, with a remark | Ivan | 2026-12-31 |
+| Send `morningDate` 2026-02-30 with Bruno | Rejected, and the message names the field | `INVALID_REQUEST` for `morningDate`. The message gave the rule but not that the date does not exist. Reported and changed in 4e18d07. Retested: "is a date that does not exist" | Pass | Ivan | 2026-12-31 |
+| Send an event timestamp without an offset with Bruno | Rejected, and the message names the field | `INVALID_REQUEST` for `events.0.timestamp`. The message did not say that the offset was missing. Reported and changed in 4e18d07. Retested: "has no offset; it must end with Z or an offset" | Pass | Ivan | 2026-12-31 |
+| Send the time zone "Asia/Singapore" with Bruno | Rejected, and the message names the field and the reason | `INVALID_REQUEST` for `hotel.timezone`: "it must be an offset, not a name, such as +08:00" | Pass | Ivan | 2026-12-31 |
 | Send 35 requests in a row from PowerShell | Requests over the limit get 429 | 20 times 200, then 15 times 429. The local `.env` still had a limit of 20; the default is 30 | Pass | Ivan | 2026-12-31 |
 | Press "Try again" after a real model failure on 30 May (Gemini answered 503) | The handover appears | The first request showed "No handover" with a request ID. "Try again" then gave the handover | Pass, with a remark: the first request failed | Ivan | 2026-12-31 |
 
@@ -42,6 +43,6 @@ Not in the plan above. Run by Ivan against the local service.
 
 | Question | Answer |
 | --- | --- |
-| Would you trust this at 07:00? | |
-| Problems found | |
-| Tester and date | |
+| Would you trust this at 07:00? | Yes, to decide what to do first. I would still open the original text before acting on money, passports or a guest |
+| Problems found | 1. The first request for 30 May failed because Gemini was overloaded; "Try again" worked, and one automatic retry was added later. 2. The leak near 215, resolved that night, was only visible after opening the FYI group; a "Resolved tonight" line was added later. 3. Validation messages did not say which rule was broken; the wording was changed, and the retest passed |
+| Tester and date | Ivan, 2026-12-31. Step 16 is still open |
