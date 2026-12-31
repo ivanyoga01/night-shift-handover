@@ -2,6 +2,7 @@ import type { Entry, HandoverItem, Topic } from '../common/types.js';
 import {
   addDays, formatDate, formatInstant, localDate, localTime, nextWeekday, nightWindow, parseDayMonth,
 } from './night-window.js';
+import { composeText, type Note } from './item-text.js';
 import { decidePriority, type ActReason } from './priority.js';
 import { latest, possibleResolutions, threadRooms, threadState, type Thread } from './threads.js';
 
@@ -13,8 +14,8 @@ export interface Context {
 }
 
 const LABEL: Record<Topic, string> = {
-  aircon: 'aircon', leak: 'leak', safe: 'room safe', wifi: 'wifi', equipment: 'equipment',
-  passport_reporting: 'passport reporting', identity_check: 'identity check', deposit: 'deposit',
+  aircon: 'aircon', leak: 'leak', safe: 'safe', wifi: 'wifi', equipment: 'equipment',
+  passport_reporting: 'passports', identity_check: 'identity check', deposit: 'deposit',
   no_show_charge: 'no-show charge', damage: 'damage', checkout_request: 'checkout request',
   occupancy: 'occupancy', noise: 'noise', complaint: 'complaint', incident: 'incident',
   guest_message: 'guest note', parcel: 'parcel', keycard: 'keycard', check_in: 'check-in',
@@ -25,7 +26,7 @@ const ACTION: Partial<Record<Topic, string>> = {
   aircon: 'Follow up the repair.',
   leak: 'Follow up the repair.',
   safe: 'Get the safe opened and confirm where the guest is.',
-  passport_reporting: 'Scan and submit the outstanding passports.',
+  passport_reporting: 'Scan and submit now.',
   identity_check: 'Complete the outstanding name check.',
   deposit: 'Settle the uncollected deposit before checkout.',
   no_show_charge: 'Decide what to do about the no-show charge.',
@@ -33,7 +34,7 @@ const ACTION: Partial<Record<Topic, string>> = {
   checkout_request: "Confirm whether the guest's request was completed.",
   occupancy: 'Reconcile the room record before billing continues.',
   incident: 'Check whether the guest needs follow-up.',
-  guest_message: 'Review the note. No entry approves anything it asks for.',
+  guest_message: 'Review the note; no entry approves what it asks for.',
 };
 
 const MONEY: ReadonlySet<Topic> = new Set<Topic>(['deposit', 'no_show_charge', 'damage']);
@@ -43,7 +44,13 @@ const AMOUNT = /(?:\b[A-Z]{3}|\bRp\.?|[$€£¥])\s?\d(?:[\d.,]*\d)?/g;
 
 const plural = (rooms: string[]) => (rooms.length > 1 ? 'rooms' : 'room');
 const night = (entry: Entry) => (entry.undated ? 'undated log' : `night to ${formatDate(entry.morning)}`);
-const sentence = (text: string) => (/[.!?\]]$/.test(text.trim()) ? text.trim() : `${text.trim()}.`);
+
+/** Words that mark the key sentence of a statement: first for what makes it urgent, then for its topic. */
+const URGENT_WORDS = /\bdisput|\b(stuck|trapped|evacuat\w*|gas|fire|pouring|flood\w*|locked)\b/i;
+const TOPIC_WORDS: Partial<Record<Topic, RegExp>> = {
+  aircon: /air-?\s?con|compressor/i, leak: /\bleak/i, safe: /\bsafe\b/i, deposit: /\bdeposit\b/i,
+  no_show_charge: /\bcharg/i, damage: /\b(damage|charg)/i, identity_check: /\b(name|passport)\b/i,
+};
 const isBefore = (a: Entry, b: Entry) =>
   a.at !== null && b.at !== null ? a.at < b.at : a.morning < b.morning;
 
@@ -81,54 +88,66 @@ const scheduledDay = (thread: Thread, ctx: Context) => {
   return null;
 };
 
-const passportFlags = (thread: Thread, ctx: Context) => {
-  const flags: string[] = [];
+const passportNotes = (thread: Thread, ctx: Context) => {
+  const notes: Note[] = [];
   const evidence: Entry[] = [];
   const rooms = threadRooms(thread);
   const firstListed = (room: string) => thread.entries.find((e) => e.rooms.includes(room))!;
 
-  for (const room of rooms) {
-    const listed = firstListed(room);
-    const later = ctx.entries.find((e) => e.topic === 'check_in' && e.rooms.includes(room) && isBefore(listed, e));
-    if (!later) continue;
-    evidence.push(later);
-    flags.push(`A later check-in in room ${room} (${night(later)}) makes it unclear whose passport is pending there.`);
-  }
-
   const hours = thread.entries
     .map((e) => /\bdeadline is (\d{1,3}) hours from check-?in\b/i.exec(e.statement)?.[1])
     .findLast(Boolean);
-  if (!hours) return { flags, evidence };
-
-  const cutoff = nightWindow(ctx.morning, ctx.timezone).end;
-  const exact: string[] = [];
-  const latestPossible = new Map<number, string[]>();
-  let overdue = 0;
-  for (const room of rooms) {
-    const listed = firstListed(room);
-    const checkIn = ctx.entries.findLast((e) => e.topic === 'check_in' && e.at !== null && e.rooms.includes(room)
-      && isBefore(e, listed) && listed.guest !== null && e.guest === listed.guest);
-    const from = checkIn?.at ?? listed.at ?? nightWindow(listed.morning, ctx.timezone).end;
-    const deadline = from + Number(hours) * 3_600_000;
-    if (deadline < cutoff) overdue += 1;
-    if (checkIn) {
-      evidence.push(checkIn);
-      exact.push(`room ${room} by ${formatInstant(deadline, ctx.timezone)}`);
-    } else {
-      latestPossible.set(deadline, [...(latestPossible.get(deadline) ?? []), room]);
+  if (hours) {
+    const cutoff = nightWindow(ctx.morning, ctx.timezone).end;
+    const exact: Array<[string, string]> = [];
+    const latestPossible = new Map<number, string[]>();
+    let overdue = 0;
+    for (const room of rooms) {
+      const listed = firstListed(room);
+      const checkIn = ctx.entries.findLast((e) => e.topic === 'check_in' && e.at !== null && e.rooms.includes(room)
+        && isBefore(e, listed) && listed.guest !== null && e.guest === listed.guest);
+      const deadline = (checkIn?.at ?? listed.at ?? nightWindow(listed.morning, ctx.timezone).end) + Number(hours) * 3_600_000;
+      if (deadline < cutoff) overdue += 1;
+      if (checkIn) {
+        evidence.push(checkIn);
+        exact.push([room, formatInstant(deadline, ctx.timezone)]);
+      } else latestPossible.set(deadline, [...(latestPossible.get(deadline) ?? []), room]);
     }
+    const limits = [...latestPossible].map(([at, list]) => [list, formatInstant(at, ctx.timezone)] as const);
+    const unknown = [...latestPossible.values()].flat();
+    const all = overdue === rooms.length;
+
+    const status = all ? (rooms.length > 1 ? `All ${rooms.length} are overdue` : 'Overdue')
+      : overdue > 0 ? `${overdue} of ${rooms.length} are overdue` : 'Not yet past the deadline';
+    const parts = [...exact.map(([room, at]) => `room ${room} by ${at}`), ...limits.map(([list, at]) => `${plural([...list])} ${list.join(', ')} no later than ${at}`)];
+    const many = unknown.length > 1;
+    const lead = all ? `Overdue: the ${hours}-hour deadline passed` : `${overdue > 0 ? `${overdue} of ${rooms.length} overdue. ` : ''}The ${hours}-hour deadline is`;
+    const short = [...exact.map(([room, at]) => `${at} for ${room}`), ...limits.map(([list, at]) => `${at} at the latest for ${list.join(', ')}`)];
+    notes.push({
+      flag: `${status}. The ${hours}-hour deadline: ${parts.join('; ')}.`,
+      brief: `${lead} ${short.join(', and ')}${unknown.length > 0 ? ` (check-in ${many ? 'times' : 'time'} not recorded)` : ''}.`,
+    });
+    if (unknown.length > 0) {
+      notes.push({ flag: `The check-in ${many ? 'times' : 'time'} for ${plural(unknown)} ${unknown.join(', ')} ${many ? 'are' : 'is'} not recorded, so this is the latest possible deadline, not an exact one.` });
+    }
+  } else {
+    const flag = `No entry says that ${rooms.length > 1 ? 'they were' : 'it was'} submitted.`;
+    notes.push({ flag, brief: flag });
   }
-  const limits = [...latestPossible].map(([deadline, list]) =>
-    `${plural(list)} ${list.join(', ')} no later than ${formatInstant(deadline, ctx.timezone)}`);
-  const status = overdue === rooms.length
-    ? (rooms.length > 1 ? `All ${rooms.length} are overdue` : 'Overdue')
-    : overdue > 0 ? `${overdue} of ${rooms.length} are overdue` : 'Not yet past the deadline';
-  flags.push(`${status}. The ${hours}-hour deadline: ${[...exact, ...limits].join('; ')}.`);
-  if (latestPossible.size > 0) {
-    const list = [...latestPossible.values()].flat();
-    flags.push(`The check-in ${list.length > 1 ? 'times' : 'time'} for ${plural(list)} ${list.join(', ')} ${list.length > 1 ? 'are' : 'is'} not recorded, so this is the latest possible deadline, not an exact one.`);
+
+  const reused = rooms.flatMap((room) => {
+    const listed = firstListed(room);
+    const later = ctx.entries.find((e) => e.topic === 'check_in' && e.rooms.includes(room) && isBefore(listed, e));
+    return later ? [{ room, later }] : [];
+  });
+  if (reused.length > 0) {
+    evidence.push(...reused.map((x) => x.later));
+    notes.push({
+      flag: reused.map((x) => `A later check-in in room ${x.room} (${night(x.later)}) makes it unclear whose passport is pending there.`).join(' '),
+      brief: `Unclear whose passport is pending in ${reused.map((x) => x.room).join(', ')}.`,
+    });
   }
-  return { flags, evidence };
+  return { notes, evidence };
 };
 
 export const describeThread = (thread: Thread, ctx: Context): HandoverItem | null => {
@@ -143,29 +162,32 @@ export const describeThread = (thread: Thread, ctx: Context): HandoverItem | nul
   const signals = new Set(thread.entries.flatMap((e) => e.signals));
   const evidence = new Set(thread.entries);
   const reasons: ActReason[] = [];
-  const flags: string[] = [];
+  const notes: Note[] = [];
+  const note = (flag: string, brief?: string) => notes.push(brief ? { flag, brief } : { flag });
+  const noteInFull = (flag: string) => note(flag, flag);
 
+  if (last.undated) {
+    note('Undated: the log does not say which night this is from, so it may be older or from tonight.', 'Undated: the night is not known.');
+  }
   if (open) {
+    if ((['danger', 'trapped', 'ongoing_damage'] as const).some((s) => signals.has(s))) reasons.push('emergency');
+    if (signals.has('urgent_request')) reasons.push('urgent_request');
     if (signals.has('guest_blocked')) reasons.push('guest_blocked');
     if (signals.has('disputed')) reasons.push('disputed');
     if (signals.has('billing_in_doubt')) reasons.push('billing_in_doubt');
     if (topic === 'checkout_request') reasons.push('departing_guest_request');
     if (topic === 'passport_reporting') {
       reasons.push('compliance');
-      const passports = passportFlags(thread, ctx);
-      flags.push(...passports.flags);
+      const passports = passportNotes(thread, ctx);
+      notes.push(...passports.notes);
       passports.evidence.forEach((e) => evidence.add(e));
     }
 
-    if ((['danger', 'trapped', 'ongoing_damage'] as const).some((s) => signals.has(s))) reasons.push('emergency');
-    if (signals.has('urgent_request')) reasons.push('urgent_request');
-
-    const repair = last.undated ? null : scheduledDay(thread, ctx);
-    if (repair && repair <= ctx.morning) {
+    const visit = last.undated ? null : scheduledDay(thread, ctx);
+    if (visit && visit <= ctx.morning) {
       reasons.push('due');
-      flags.push(repair === ctx.morning
-        ? `The scheduled visit is due today, ${today}.`
-        : `The visit was scheduled for ${formatDate(repair)}; no entry confirms that it happened.`);
+      if (visit === ctx.morning) note(`The scheduled visit is due today, ${today}.`, `The visit is due today, ${today}.`);
+      else note(`The visit was scheduled for ${formatDate(visit)}; no entry confirms that it happened.`, `The visit was due ${formatDate(visit)}; no entry confirms it.`);
     }
 
     const planned = LEAVES_WITH_GUEST.has(topic) ? plannedCheckout(thread, ctx) : null;
@@ -175,92 +197,103 @@ export const describeThread = (thread: Thread, ctx: Context): HandoverItem | nul
     if (LEAVES_WITH_GUEST.has(topic) && departures[0] && departures[0] <= ctx.morning) reasons.push('due');
     if (vague) {
       const when = vague.at === null ? `in the ${night(vague)}, without a time` : `at ${formatInstant(vague.at, ctx.timezone)}`;
-      flags.push(candidates.length > 1
-        ? `The departure date is unclear: the entry was written ${when}, so the next day may mean ${candidates.map(formatDate).join(' or ')}.`
-        : `The entry was written ${when}, so the next day means ${formatDate(candidates[0]!)}.`);
-      if (planned && planned.entry !== vague) {
-        evidence.add(planned.entry);
-        flags.push(`The recorded stay ends on ${formatDate(planned.date)}.`);
+      const record = planned && planned.entry !== vague ? planned : null;
+      const dates = candidates.map(formatDate).join(' or ');
+      const stay = record ? `; recorded stay ends ${formatDate(record.date)}` : '';
+      if (candidates.length > 1) {
+        note(`The departure date is unclear: the entry was written ${when}, so the next day may mean ${dates}.`, `Departure unclear: ${dates}${stay}.`);
+      } else note(`The entry was written ${when}, so the next day means ${dates}.`, `Departure: ${dates}${stay}.`);
+      if (record) {
+        evidence.add(record.entry);
+        note(`The recorded stay ends on ${formatDate(record.date)}.`);
       }
-      if (topic === 'safe') flags.push('No later entry says that the safe was opened or that the guest left.');
+      if (topic === 'safe') note('No later entry says that the safe was opened or that the guest left.');
     } else if (planned && topic === 'deposit' && planned.date <= ctx.morning) {
       evidence.add(planned.entry);
-      flags.push(`The recorded stay ends on ${formatDate(planned.date)}.`);
+      noteInFull(`The recorded stay ends on ${formatDate(planned.date)}.`);
     }
+    if (last.undated && last.nextDayDeparture) noteInFull('The guest was leaving the next day, but the log does not say which day that is.');
 
     if (topic === 'occupancy') {
       const record = ctx.entries.findLast((e) => e.topic === 'check_in' && e.rooms.some((r) => last.rooms.includes(r)) && isBefore(e, last));
       if (record) {
         evidence.add(record);
-        flags.push(`The two records contradict each other. Check-in record: ${sentence(record.statement)}`);
+        const end = planned ? `, which ends ${planned.date === ctx.morning ? 'today, ' : ''}${formatDate(planned.date)}` : '';
+        note(`The two records contradict each other. Check-in record: ${record.statement}`, `This contradicts the check-in record${end}.`);
       }
-      if (planned?.date === ctx.morning) flags.push(`The recorded checkout is today, ${today}.`);
+      if (planned?.date === ctx.morning) note(`The recorded checkout is today, ${today}.`);
     }
 
-    if (last.undated && last.nextDayDeparture) flags.push('The guest was leaving the next day, but the log does not say which day that is.');
-    if (thread.reopened) flags.push('An earlier entry calls this settled, but a later entry reopens it.');
+    if (thread.reopened) note('An earlier entry calls this settled, but a later entry reopens it.', 'Another entry calls it settled.');
     if (last.rawStatus && /for awareness/i.test(last.statement)) {
-      flags.push(`The text says it is for awareness, but the status is ${last.rawStatus}.`);
+      note(`The text says it is for awareness, but the status is ${last.rawStatus}.`, `Logged "for awareness", but the status is ${last.rawStatus}.`);
     }
-    if (last.status === 'unconfirmed') flags.push('The writer only assumed that this was over; no entry confirms it.');
-    if (NEEDS_LOCATION.has(topic) && rooms.length === 0) flags.push('The room and guest are not recorded.');
+    if (last.status === 'unconfirmed') note('The writer only assumed that this was over; no entry confirms it.', 'The fix is not confirmed.');
+    if (NEEDS_LOCATION.has(topic) && rooms.length === 0) note('The room and guest are not recorded.', 'Room and guest not recorded.');
 
-    const leaving = topic === 'checkout_request' && /\bleaving (?:at )?(\d{1,2}:\d{2})\b/i.exec(last.statement)?.[1];
     if (topic === 'checkout_request') {
-      flags.push(leaving && leaving.padStart(5, '0') <= '07:00'
+      const leaving = /\bleaving (?:at )?(\d{1,2}:\d{2})\b/i.exec(last.statement)?.[1];
+      note(leaving && leaving.padStart(5, '0') <= '07:00'
         ? `The guest was due to leave at ${leaving}, before the handover, and no entry records the outcome.`
-        : 'No entry records the outcome.');
+        : 'No entry records the outcome.', 'No entry records the outcome.');
     }
-    if (topic === 'incident') flags.push('No follow-up is recorded.');
-    if (state === 'still_open' && !last.undated && last.morning < ctx.morning) flags.push('No update was recorded on this shift.');
+    if (topic === 'incident') noteInFull('No follow-up is recorded.');
+    // The time in a complaint can be later than the entry itself, which points to a wrong timestamp.
+    const mentioned = topic === 'complaint' && last.at !== null && /\b(\d{1,2})\s?am\b/i.exec(last.statement);
+    if (mentioned && localTime(last.at!, ctx.timezone) < `${mentioned[1]!.padStart(2, '0')}:00`) {
+      noteInFull(`The entry is stamped ${localTime(last.at!, ctx.timezone)}, before the ${mentioned[0]} it refers to.`);
+    }
+    if (state === 'still_open' && !last.undated && last.morning < ctx.morning) note('No update was recorded on this shift.');
+    if (MONEY.has(topic)) {
+      const amounts = [...new Set(thread.entries.flatMap((e) => e.statement.match(AMOUNT) ?? []))];
+      if (amounts.length === 0) note('The amount is not recorded.');
+      else if (!last.statement.match(AMOUNT)) note(`Amount in an earlier entry: ${amounts.join(', ')}.`);
+    }
   } else if (topic === 'parcel' && !/\b(collected|picked up|handed over)\b/i.test(last.statement)) {
-    flags.push(`The status is ${last.rawStatus ?? 'resolved'}, but collection is not recorded.`);
-  }
-
-  // The time in a complaint can be later than the entry itself, which points to a wrong timestamp.
-  const mentioned = topic === 'complaint' && last.at !== null && /\b(\d{1,2})\s?am\b/i.exec(last.statement);
-  if (open && mentioned && localTime(last.at!, ctx.timezone) < `${mentioned[1]!.padStart(2, '0')}:00`) {
-    flags.push(`The entry is stamped ${localTime(last.at!, ctx.timezone)}, before the ${mentioned[0]} it refers to.`);
-  }
-
-  if (MONEY.has(topic) && open) {
-    const amounts = [...new Set(thread.entries.flatMap((e) => e.statement.match(AMOUNT) ?? []))];
-    if (amounts.length === 0) flags.push('The amount is not recorded.');
-    else if (!last.statement.match(AMOUNT)) flags.push(`Amount in an earlier entry: ${amounts.join(', ')}.`);
+    noteInFull(`The status is ${last.rawStatus ?? 'resolved'}, but collection is not recorded.`);
   }
 
   for (const later of possibleResolutions(thread, ctx.entries)) {
     evidence.add(later);
-    flags.push(`A later entry in the same room may have resolved this (${night(later)}): "${later.statement.trim()}"`);
+    note(`A later entry in the same room may have resolved this (${night(later)}): "${later.statement.trim()}"`, 'A later entry may have resolved this.');
   }
-  if (last.undated) flags.unshift('Undated: the log does not say which night this is from, so it may be older or from tonight.');
-  for (const note of new Set(thread.entries.map((e) => e.dateNote))) if (note) flags.push(note);
+  for (const dateNote of new Set(thread.entries.map((e) => e.dateNote))) if (dateNote) noteInFull(dateNote);
 
   const priority = decidePriority({
     open,
     lowImpact: signals.has('low_impact') || last.status === 'unconfirmed',
     reasons,
   });
+  const asksFinance = topic === 'deposit' && thread.entries.some((e) => /\bfinance\b/i.test(e.statement));
   const action = priority === 'fyi' ? null
-    : reasons.includes('emergency') ? 'Check the current situation now and confirm that everyone is safe.'
-    : signals.has('disputed') ? 'Investigate the dispute before confirming or reversing the charge.'
+    : reasons.includes('emergency') ? 'Check the situation now and confirm that everyone is safe.'
+    : signals.has('disputed') ? 'Verify, then keep or reverse it.'
+    : asksFinance ? 'Tell finance and settle the deposit before checkout.'
     : ACTION[topic] ?? 'Review and follow up.';
 
-  // Earlier entries are repeated only for rooms that the latest entry does not cover.
-  const told = thread.entries.filter((e) => e === last
-    || (e.status !== 'resolved' && e.rooms.some((r) => thread.openRooms.has(r) && !last.rooms.includes(r))));
-  const statements = told.map((e) => `${night(e).replace(/^n/, 'N')}: ${sentence(e.statement)}`);
-  const where = rooms.length > 0 ? `${plural(rooms).replace(/^r/, 'R')} ${rooms.join(', ')}, ${LABEL[topic]}.` : `${LABEL[topic].replace(/^./, (c) => c.toUpperCase())}.`;
+  const where = rooms.length > 0 ? `${plural(rooms).replace(/^r/, 'R')} ${rooms.join(', ')}, ${LABEL[topic]}:` : `${LABEL[topic].replace(/^./, (c) => c.toUpperCase())}:`;
+  // The notes on open passports already hold the key fact.
+  const factsInNotes = open && topic === 'passport_reporting';
+  const { text, left } = composeText({
+    head: where,
+    action,
+    statement: factsInNotes || !last.statement.trim() ? null : last.statement,
+    when: last.undated || last.morning === ctx.morning ? '' : night(last),
+    keyPatterns: [URGENT_WORDS, ...(TOPIC_WORDS[topic] ? [TOPIC_WORDS[topic]] : [])],
+    notes,
+  });
+  const rest = factsInNotes ? last.statement : left.join(' ');
+  if (rest) note(`Also recorded (${night(last)}): ${rest}`);
 
   const order = new Map(ctx.entries.map((e, i) => [e, i]));
   return {
-    text: [where, action, ...statements, ...flags].filter(Boolean).join(' '),
+    text,
     priority,
     state,
     refs: [...evidence].sort((a, b) => order.get(a)! - order.get(b)!).map((e) => e.sourceId),
     topic,
     rooms,
     action,
-    flags,
+    flags: notes.map((n) => n.flag),
   };
 };
