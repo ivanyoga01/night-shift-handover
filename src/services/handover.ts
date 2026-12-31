@@ -15,12 +15,14 @@ const readLog = async (sections: ProseSection[], model: ModelClient, requested: 
   if (sections.length === 0) return { entries: [], warnings: [] };
   const startedAt = performance.now();
   let output: unknown;
+  let attempts = 0;
   try {
-    output = checkShape(await model.extract(sections));
+    output = checkShape(await model.extract(sections, () => { attempts += 1; }));
   } catch (cause) {
     throw modelFailure(cause);
   } finally {
     trace.modelDurationMs = Math.round(performance.now() - startedAt);
+    trace.modelAttempts = attempts;
   }
   const { entries, warnings, removed, accepted } = groundExtraction(output, sections, requested);
   const unread = entries.filter((e) => e.unread);

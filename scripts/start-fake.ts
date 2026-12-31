@@ -28,7 +28,7 @@ const start = () => {
     process.exitCode = 1;
     return;
   }
-  const model = create ? new GeminiClient({ create, model: 'fake', timeoutMs: 1_000 }) : new FakeModel();
+  const model = create ? new GeminiClient({ create, model: 'fake', timeoutMs: 2_500 }) : new FakeModel();
   createApp({ model, config }).listen(config.port, '127.0.0.1', () =>
     logger.info('service started with a fake model', { port: config.port, modelFails: kind, rateLimitUsedUp: blocked }));
 };

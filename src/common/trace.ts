@@ -20,6 +20,8 @@ export interface Trace {
   eventsAfterCutoff?: number;
   logSections?: number;
   modelDurationMs?: number;
+  /** 0 when the answer was already known. */
+  modelAttempts?: number;
   factsAccepted?: number;
   factsRejected?: number;
   unreadPassages?: number;

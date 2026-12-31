@@ -14,7 +14,7 @@ export const createModel = (env: NodeJS.ProcessEnv, onCall: () => void = () => {
   const ai = new GoogleGenAI({ apiKey });
   const create: CreateInteraction = async (request, { signal }) => {
     onCall();
-    // No automatic retries: each one counts against the daily quota, and the caller can retry.
+    // GeminiClient decides about a second attempt. The SDK would also repeat quota errors.
     const { status, output_text } = await ai.interactions.create(request, { signal, maxRetries: 0 });
     return { status, output_text };
   };

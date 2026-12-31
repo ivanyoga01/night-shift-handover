@@ -1,7 +1,9 @@
 import { createHash } from 'node:crypto';
+import { setTimeout as sleep } from 'node:timers/promises';
 import { z } from 'zod';
 import type { ModelClient, ProseSection } from '../common/types.js';
 import { checkShape, extractionSchema } from './extraction.js';
+import { isShortFailure } from './model-failure.js';
 
 export interface InteractionRequest {
   model: string;
@@ -16,6 +18,7 @@ export type CreateInteraction = (
 ) => Promise<{ status: string; output_text?: string | undefined }>;
 
 const MAX_CACHED = 100;
+const RETRY_DELAY_MS = 1_000;
 
 const INSTRUCTION = `You read night logs from hotels and turn them into facts. Return JSON only.
 
@@ -67,33 +70,47 @@ export class GeminiClient implements ModelClient {
   // The same log gives the same facts, also when the model would word them differently next time.
   private readonly cache = new Map<string, Promise<unknown>>();
 
-  constructor(private readonly options: { create: CreateInteraction; model: string; timeoutMs: number }) {}
+  constructor(private readonly options: { create: CreateInteraction; model: string; timeoutMs: number; retryDelayMs?: number }) {}
 
-  extract(sections: ProseSection[]): Promise<unknown> {
+  extract(sections: ProseSection[], onAttempt: () => void = () => {}): Promise<unknown> {
     const input = describe(sections);
     const key = createHash('sha256').update(JSON.stringify([this.options.model, INSTRUCTION, input])).digest('hex');
     const known = this.cache.get(key);
     if (known) return known;
 
-    const pending = this.call(input);
+    const pending = this.call(input, onAttempt);
     this.cache.set(key, pending);
     if (this.cache.size > MAX_CACHED) this.cache.delete(this.cache.keys().next().value!);
     pending.catch(() => this.cache.delete(key));
     return pending;
   }
 
-  private async call(input: string): Promise<unknown> {
-    const { create, model, timeoutMs } = this.options;
-    const response = await withTimeout((signal) => create({
-      model,
-      input,
-      system_instruction: INSTRUCTION,
-      store: false,
-      // The API then tries to give the same answer again, also after a restart clears the cache.
-      // Temperature is left alone: Google advises the default for Gemini 3.
-      generation_config: { seed: 7 },
-      response_format: { type: 'text', mime_type: 'application/json', schema },
-    }, { signal }), timeoutMs);
+  private async call(input: string, onAttempt: () => void): Promise<unknown> {
+    const { create, model, timeoutMs, retryDelayMs = RETRY_DELAY_MS } = this.options;
+    const deadline = performance.now() + timeoutMs;
+    const attempt = (signal: AbortSignal) => {
+      onAttempt();
+      return create({
+        model,
+        input,
+        system_instruction: INSTRUCTION,
+        store: false,
+        // The API then tries to give the same answer again, also after a restart clears the cache.
+        // Temperature is left alone: Google advises the default for Gemini 3.
+        generation_config: { seed: 7 },
+        response_format: { type: 'text', mime_type: 'application/json', schema },
+      }, { signal });
+    };
+    // One time limit around both attempts, so a retry never makes the caller wait longer than the limit.
+    const response = await withTimeout(async (signal) => {
+      try {
+        return await attempt(signal);
+      } catch (error) {
+        if (!isShortFailure(error) || performance.now() + retryDelayMs >= deadline) throw error;
+        await sleep(retryDelayMs, undefined, { signal });
+        return attempt(signal);
+      }
+    }, timeoutMs);
     if (response.status !== 'completed' || !response.output_text) {
       const error = new Error('Model output is incomplete');
       error.name = 'ModelIncomplete';

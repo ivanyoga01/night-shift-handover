@@ -61,7 +61,7 @@ export interface ProseFact {
 
 export interface ModelClient {
   /** The output is untrusted until it has passed the grounding check. */
-  extract(sections: ProseSection[]): Promise<unknown>;
+  extract(sections: ProseSection[], onAttempt?: () => void): Promise<unknown>;
 }
 
 /** One event or one prose passage in the same shape. */
