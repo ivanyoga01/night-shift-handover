@@ -80,6 +80,8 @@ export interface Entry {
   eventType: string | null;
   topic: Topic;
   rooms: string[];
+  /** Never opens, joins or closes a thread. Only used to point to a possible fix. */
+  mentionedRooms: string[];
   guest: string | null;
   status: EntryStatus;
   rawStatus: string | null;

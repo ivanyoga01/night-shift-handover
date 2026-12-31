@@ -110,12 +110,16 @@ export const threadState = (thread: Thread, morning: string): State | null => {
   return thread.closedMorning === addDays(morning, -1) ? 'resolved_earlier' : null;
 };
 
+// Only for a problem without an affected room: then a room it mentions is the best lead there is.
+const mentionsRoom = (thread: Thread, entry: Entry) => threadRooms(thread).length === 0
+  && thread.entries.some((e) => e.mentionedRooms.some((room) => entry.rooms.includes(room)));
+
 /** Later entries that may have closed an open thread, but do not say so clearly enough to join it. */
 export const possibleResolutions = (thread: Thread, entries: Entry[]): Entry[] => {
   if (thread.openRooms.size === 0 || HOTEL_WIDE.has(thread.topic)) return [];
   const from = entries.indexOf(latest(thread));
   return entries.slice(from + 1).filter((e) => e.status === 'resolved' && !ROUTINE.has(e.topic)
-    && sharesRoom(thread, e) && !otherGuest(thread, e)
+    && (sharesRoom(thread, e) || mentionsRoom(thread, e)) && !otherGuest(thread, e)
     && (subjectWords(e.statement).size === 0
       || thread.entries.some((t) => sharesSubject(t.statement, e.statement))
       || (JOIN_BY_SUBJECT.has(thread.topic) && JOIN_BY_SUBJECT.has(e.topic) && e.eventType !== null

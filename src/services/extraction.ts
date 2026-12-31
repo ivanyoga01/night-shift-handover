@@ -160,7 +160,7 @@ export const groundExtraction = (output: unknown, input: ProseSection[], request
         ...base(section), unread: false, sourceText,
         // A note may be addressed to this tool, so its content is never restated.
         statement: fact.topic === 'guest_message' ? 'A note was logged; its wording is in the source.' : fact.summary,
-        topic: fact.topic, rooms: fact.affectedRooms, status: fact.status, nextDayDeparture: fact.nextDayDeparture,
+        topic: fact.topic, rooms: fact.affectedRooms, mentionedRooms: fact.mentionedRooms, status: fact.status, nextDayDeparture: fact.nextDayDeparture,
         signals: [...new Set([...fact.signals, ...textSignals(sourceText)])],
       },
     });
@@ -202,7 +202,7 @@ export const groundExtraction = (output: unknown, input: ProseSection[], request
         entry: {
           ...base(section), unread: true, sourceText,
           statement: 'This passage of the log could not be summarised with certainty. Read the original text in the source.',
-          topic: 'other', rooms: roomsInText(sourceText), status: 'open', nextDayDeparture: false, signals: textSignals(sourceText),
+          topic: 'other', rooms: roomsInText(sourceText), mentionedRooms: [], status: 'open', nextDayDeparture: false, signals: textSignals(sourceText),
         },
       });
     }

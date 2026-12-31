@@ -17,11 +17,11 @@ const TOPIC_BY_TYPE: Record<string, Topic> = {
 // Order matters: a leaking aircon is an aircon problem, and a no-show fee is not a deposit.
 const TOPIC_BY_TEXT: Array<[RegExp, Topic]> = [
   [/air-?\s?con|compressor/i, 'aircon'],
-  [/\bleak|\bdripping|\bwater\b[^.]*\bceiling\b/i, 'leak'],
+  [/\bleak|\bdripping|\bwater\b[^.]{0,120}\bceiling\b/i, 'leak'],
   [/\bsafe (box|won't|will not|is|would not|door)|\broom safe\b/i, 'safe'],
   [/\bwi-?fi\b/i, 'wifi'],
   [/\bno-?\s?show\b/i, 'no_show_charge'],
-  [/(passport|immigration).*(scan|submit|report)/is, 'passport_reporting'],
+  [/(passport|immigration)[^]{0,200}(scan|submit|report)/i, 'passport_reporting'],
   [/\bdeposit\b/i, 'deposit'],
   [/\bdamage/i, 'damage'],
   [/\bparcel|\bpackage\b/i, 'parcel'],
@@ -82,6 +82,7 @@ export const normaliseEvents = (events: HotelEvent[], timezone: string) => {
       eventType: event.type,
       topic: classify(event),
       rooms: event.room ? [event.room] : roomsInText(event.description),
+      mentionedRooms: [],
       guest: event.guest ?? null,
       status: status ?? 'open',
       rawStatus: event.status,
