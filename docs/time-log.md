@@ -9,3 +9,7 @@ Times are local (UTC+07:00).
 | 2026-12-31 | 17:58 | 18:14 | Doc changes after review, stage 1 |
 | 2026-12-31 | 18:16 | 18:18 | Ivan: review of stage 1, with a second AI session rerunning the tests and trying unseen input |
 | 2026-12-31 | 18:18 | 18:28 | Gaps found in the review, stage 2 |
+| 2026-12-31 | 18:28 | 18:31 | Ivan: review of stage 2, with a second AI session rerunning the tests, trying unseen input and reading the live output |
+| 2026-12-31 | 18:31 | | Room fix, shorter item text, stage 3 |
+
+Ivan took a break during stage 2 while the coding agent kept working. No time was subtracted for it.
