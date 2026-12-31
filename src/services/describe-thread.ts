@@ -25,14 +25,14 @@ const LABEL: Record<Topic, string> = {
 const ACTION: Partial<Record<Topic, string>> = {
   aircon: 'Follow up the repair.',
   leak: 'Follow up the repair.',
-  safe: 'Get the safe opened and confirm where the guest is.',
+  safe: 'Get it opened; confirm where the guest is.',
   passport_reporting: 'Scan and submit now.',
   identity_check: 'Complete the outstanding name check.',
   deposit: 'Settle the uncollected deposit before checkout.',
   no_show_charge: 'Decide what to do about the no-show charge.',
   damage: 'Review the evidence and decide on the proposed charge.',
-  checkout_request: "Confirm whether the guest's request was completed.",
-  occupancy: 'Reconcile the room record before billing continues.',
+  checkout_request: 'Confirm the outcome; none is recorded.',
+  occupancy: 'Reconcile the record before billing continues.',
   incident: 'Check whether the guest needs follow-up.',
   guest_message: 'Review the note; no entry approves what it asks for.',
 };
@@ -43,6 +43,12 @@ const NEEDS_LOCATION: ReadonlySet<Topic> = new Set<Topic>(['complaint', 'wifi', 
 const AMOUNT = /(?:\b[A-Z]{3}|\bRp\.?|[$€£¥])\s?\d(?:[\d.,]*\d)?/g;
 
 const plural = (rooms: string[]) => (rooms.length > 1 ? 'rooms' : 'room');
+/** "27–28 May": the night in as few words as possible, because it stands in most item texts. */
+const shortNight = ({ morning }: Entry) => {
+  const [from, to] = [formatDate(addDays(morning, -1)), formatDate(morning)];
+  const [day, month] = from.split(' ');
+  return month === to.split(' ')[1] ? `${day}–${to}` : `${from}–${to}`;
+};
 const night = (entry: Entry) => (entry.undated ? 'undated log' : `night to ${formatDate(entry.morning)}`);
 
 /** Words that mark the key sentence of a statement: first for what makes it urgent, then for its topic. */
@@ -125,7 +131,7 @@ const passportNotes = (thread: Thread, ctx: Context) => {
     const short = [...exact.map(([room, at]) => `${at} for ${room}`), ...limits.map(([list, at]) => `${at} at the latest for ${list.join(', ')}`)];
     notes.push({
       flag: `${status}. The ${hours}-hour deadline: ${parts.join('; ')}.`,
-      brief: `${lead} ${short.join(', and ')}${unknown.length > 0 ? ` (check-in ${many ? 'times' : 'time'} not recorded)` : ''}.`,
+      brief: `${lead} ${short.join(', ')}${unknown.length > 0 ? ` (check-in ${many ? 'times' : 'time'} not recorded)` : ''}.`,
     });
     if (unknown.length > 0) {
       notes.push({ flag: `The check-in ${many ? 'times' : 'time'} for ${plural(unknown)} ${unknown.join(', ')} ${many ? 'are' : 'is'} not recorded, so this is the latest possible deadline, not an exact one.` });
@@ -186,7 +192,7 @@ export const describeThread = (thread: Thread, ctx: Context): HandoverItem | nul
     const visit = last.undated ? null : scheduledDay(thread, ctx);
     if (visit && visit <= ctx.morning) {
       reasons.push('due');
-      if (visit === ctx.morning) note(`The scheduled visit is due today, ${today}.`, `The visit is due today, ${today}.`);
+      if (visit === ctx.morning) notes.push({ flag: `The scheduled visit is due today, ${today}.`, brief: `Visit due today, ${today}.`, covers: /\bscheduled\b/i });
       else note(`The visit was scheduled for ${formatDate(visit)}; no entry confirms that it happened.`, `The visit was due ${formatDate(visit)}; no entry confirms it.`);
     }
 
@@ -199,7 +205,7 @@ export const describeThread = (thread: Thread, ctx: Context): HandoverItem | nul
       const when = vague.at === null ? `in the ${night(vague)}, without a time` : `at ${formatInstant(vague.at, ctx.timezone)}`;
       const record = planned && planned.entry !== vague ? planned : null;
       const dates = candidates.map(formatDate).join(' or ');
-      const stay = record ? `; recorded stay ends ${formatDate(record.date)}` : '';
+      const stay = record ? `; recorded as ${formatDate(record.date)}` : '';
       if (candidates.length > 1) {
         note(`The departure date is unclear: the entry was written ${when}, so the next day may mean ${dates}.`, `Departure unclear: ${dates}${stay}.`);
       } else note(`The entry was written ${when}, so the next day means ${dates}.`, `Departure: ${dates}${stay}.`);
@@ -218,8 +224,8 @@ export const describeThread = (thread: Thread, ctx: Context): HandoverItem | nul
       const record = ctx.entries.findLast((e) => e.topic === 'check_in' && e.rooms.some((r) => last.rooms.includes(r)) && isBefore(e, last));
       if (record) {
         evidence.add(record);
-        const end = planned ? `, which ends ${planned.date === ctx.morning ? 'today, ' : ''}${formatDate(planned.date)}` : '';
-        note(`The two records contradict each other. Check-in record: ${record.statement}`, `This contradicts the check-in record${end}.`);
+        const end = planned ? `, ending ${planned.date === ctx.morning ? 'today, ' : ''}${formatDate(planned.date)}` : '';
+        note(`The two records contradict each other. Check-in record: ${record.statement}`, `Contradicts the check-in record${end}.`);
       }
       if (planned?.date === ctx.morning) note(`The recorded checkout is today, ${today}.`);
     }
@@ -235,7 +241,7 @@ export const describeThread = (thread: Thread, ctx: Context): HandoverItem | nul
       const leaving = /\bleaving (?:at )?(\d{1,2}:\d{2})\b/i.exec(last.statement)?.[1];
       note(leaving && leaving.padStart(5, '0') <= '07:00'
         ? `The guest was due to leave at ${leaving}, before the handover, and no entry records the outcome.`
-        : 'No entry records the outcome.', 'No entry records the outcome.');
+        : 'No entry records the outcome.');
     }
     if (topic === 'incident') noteInFull('No follow-up is recorded.');
     // The time in a complaint can be later than the entry itself, which points to a wrong timestamp.
@@ -268,8 +274,8 @@ export const describeThread = (thread: Thread, ctx: Context): HandoverItem | nul
   const asksFinance = topic === 'deposit' && thread.entries.some((e) => /\bfinance\b/i.test(e.statement));
   const action = priority === 'fyi' ? null
     : reasons.includes('emergency') ? 'Check the situation now and confirm that everyone is safe.'
-    : signals.has('disputed') ? 'Verify, then keep or reverse it.'
-    : asksFinance ? 'Tell finance and settle the deposit before checkout.'
+    : signals.has('disputed') ? 'Verify, then keep or reverse.'
+    : asksFinance ? 'Settle it with finance before checkout.'
     : ACTION[topic] ?? 'Review and follow up.';
 
   const where = rooms.length > 0 ? `${plural(rooms).replace(/^r/, 'R')} ${rooms.join(', ')}, ${LABEL[topic]}:` : `${LABEL[topic].replace(/^./, (c) => c.toUpperCase())}:`;
@@ -279,9 +285,10 @@ export const describeThread = (thread: Thread, ctx: Context): HandoverItem | nul
     head: where,
     action,
     statement: factsInNotes || !last.statement.trim() ? null : last.statement,
-    when: last.undated || last.morning === ctx.morning ? '' : night(last),
+    when: last.undated || last.morning === ctx.morning ? '' : shortNight(last),
     keyPatterns: [URGENT_WORDS, ...(TOPIC_WORDS[topic] ? [TOPIC_WORDS[topic]] : [])],
     notes,
+    covers: asksFinance ? /\bto finance\b/i : undefined,
   });
   const rest = factsInNotes ? last.statement : left.join(' ');
   if (rest) note(`Also recorded (${night(last)}): ${rest}`);

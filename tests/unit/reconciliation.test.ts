@@ -202,4 +202,18 @@ describe('reconciliation on an invented feed', () => {
     expect(items[0]!.text).toMatch(/details are in the source\.$/i);
     expect(items[0]!.flags.join()).toContain(long);
   });
+
+  it('says once that a visit is due, and keeps the sentence with the plan in the flags', async () => {
+    // 2 February 2027 is a Tuesday.
+    const { items } = await run([ev(DAY1, 'maintenance', '401', 'Aircon part arrived. Repair scheduled Tuesday.', 'unresolved')], '2027-02-02');
+    expect(items[0]!.text).toMatch(/Visit due today, 2 Feb\./);
+    expect(items[0]!.text).not.toMatch(/scheduled/);
+    expect(items[0]!.flags.join()).toContain('Repair scheduled Tuesday.');
+  });
+
+  it('writes the night of an older fact with both dates, also across months', async () => {
+    const events = [ev('2027-01-31T23:30:00+07:00', 'maintenance', '401', 'Aircon not cooling.', 'unresolved')];
+    expect((await run(events, '2027-02-02')).items[0]!.text).toContain('(31 Jan–1 Feb)');
+    expect((await run([ev(DAY1, 'maintenance', '401', 'Aircon not cooling.', 'unresolved')], '2027-02-03')).items[0]!.text).toContain('(1–2 Feb)');
+  });
 });
