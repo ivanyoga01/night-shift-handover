@@ -58,10 +58,11 @@ The tests for all three were committed first, in 1e94f02.
 
 ## Where AI helped most, and one claim we verified
 
-Where AI helped most: not written yet.
+Where AI helped most: to be written by Ivan.
 
 One AI claim that was wrong: the first planning documents said the 48-hour passport deadline for rooms 207, 210
-and 211 could not be calculated. Ivan's review questioned it. Checked against evt_0009 and evt_0019: the
+and 211 could not be calculated. The second AI session found this error during Ivan's review of the plan, and Ivan passed it on.
+The coding agent then checked it against evt_0009 and evt_0019 and agreed: the
 passports were already listed on 27 May 02:05, so the deadline passed no later than 29 May 02:05. The documents were corrected in
 commit 41bc93e, and the 30 May test in `tests/e2e/handover.test.ts` now requires that time and the words "latest possible".
 
@@ -71,7 +72,7 @@ Not written yet.
 
 ## One thing that surprised us
 
-Not written yet.
+To be written by Ivan.
 
 ## Limits on unseen input
 
