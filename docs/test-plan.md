@@ -43,21 +43,21 @@ client a new limit.
 
 Window: after 28 May 07:00, up to 29 May 07:00, +08:00.
 
-| Thread | State | Priority | Evidence | Must say or flag |
-| --- | --- | --- | --- | --- |
-| 208 safe | still_open | act | prose 208 | Passport and cash inside; departure date ambiguous; no outcome recorded |
-| Passports 204, 207, 210, 211 | still_open | act | evt_0003, evt_0009, prose 210 | Not submitted; unclear whose passport is pending in 210; no 48-hour deadline mentioned |
-| 312 no-show charge | still_open | act | evt_0010, prose 312, evt_0012 | Charged, now disputed, not verified |
-| 220 refund and invoice | new_tonight | act | evt_0017 | Leaving 05:30; outcome not recorded |
-| 309 deposit | still_open | pending | evt_0007, prose 309 | SGD 100 not collected |
-| 309 OTA name check | still_open | pending | evt_0006 | No outcome recorded |
-| 205 occupancy | still_open | act | evt_0024, prose 205 | Records contradict each other; staff ask to reconcile before billing continues |
-| 112 aircon | still_open | pending | evt_0002, prose 112 | Out of order, part on order |
-| Breakfast complaint | new_tonight | pending | evt_0015 | Room and guest missing |
-| 301 guest unwell | new_tonight | pending | evt_0016 | Declined ambulance; status and text disagree; no follow-up recorded |
-| 215 corridor leak | newly_resolved | fyi | evt_0008, prose 215, evt_0013 | Leak stopped |
-| Wifi complaint | still_open | fyi | prose wifi | Room unknown; fix only assumed |
-| Coffee machine | still_open | fyi | prose coffee | - |
+| Thread | Rooms | State | Priority | Evidence | Must say or flag |
+| --- | --- | --- | --- | --- | --- |
+| 208 safe | 208 | still_open | act | prose 208 | Passport and cash inside; departure date ambiguous; no outcome recorded |
+| Passports 204, 207, 210, 211 | 204, 207, 210, 211 | still_open | act | evt_0003, evt_0009, prose 210 | Not submitted; unclear whose passport is pending in 210; no 48-hour deadline mentioned |
+| 312 no-show charge | 312 | still_open | act | evt_0010, prose 312, evt_0012 | Charged, now disputed, not verified |
+| 220 refund and invoice | 220 | new_tonight | act | evt_0017 | Leaving 05:30; outcome not recorded |
+| 309 deposit | 309 | still_open | pending | evt_0007, prose 309 | SGD 100 not collected |
+| 309 OTA name check | 309 | still_open | pending | evt_0006 | No outcome recorded |
+| 205 occupancy | 205 | still_open | act | evt_0024, prose 205 | Records contradict each other; staff ask to reconcile before billing continues |
+| 112 aircon | 112 | still_open | pending | evt_0002, prose 112 | Out of order, part on order |
+| Breakfast complaint | none | new_tonight | pending | evt_0015 | Room and guest missing |
+| 301 guest unwell | 301 | new_tonight | pending | evt_0016 | Declined ambulance; status and text disagree; no follow-up recorded |
+| 215 corridor leak | 215 | newly_resolved | fyi | evt_0008, prose 215, evt_0013 | Leak stopped |
+| Wifi complaint | none | still_open | fyi | prose wifi | Room unknown; fix only assumed |
+| Coffee machine | none | still_open | fyi | prose coffee | - |
 
 Must not appear: evt_0014, and evt_0018 to evt_0026 except evt_0024.
 
@@ -65,34 +65,38 @@ Must not appear: evt_0014, and evt_0018 to evt_0026 except evt_0024.
 
 Window: after 29 May 07:00, up to 30 May 07:00, +08:00.
 
-| Thread | State | Priority | Evidence | Must say or flag |
-| --- | --- | --- | --- | --- |
-| Passports 204, 207, 210, 211 | still_open | act | evt_0001, evt_0003, evt_0009, evt_0019, prose 210 | Scanner back; all four past the 48-hour deadline; 207, 210 and 211 have no recorded check-in time, so theirs is the latest possible deadline, 29 May 02:05; unclear whose passport is pending in 210 |
-| 208 safe | still_open | act | prose 208 | As on 29 May |
-| 309 deposit | still_open | act | evt_0007, prose 309, evt_0014, evt_0006 | Tell finance before checkout; departure 30 or 31 May is ambiguous |
-| 205 occupancy | still_open | act | evt_0024, prose 205 | Checkout due today; records contradict each other |
-| 112 aircon | still_open | act | evt_0002, prose 112, evt_0018 | Part arrived; vendor due this morning |
-| 312 no-show charge | still_open | act | evt_0010, prose 312, evt_0012 | No update tonight |
-| 220 refund and invoice | still_open | act | evt_0017 | Outcome not recorded |
-| 226 damage fee | new_tonight | pending | evt_0023 | Proposed only; no photos, no approval |
-| 214 guest note | new_tonight | pending | evt_0026 | Note needs review; no credit is approved |
-| 309 OTA name check | still_open | pending | evt_0006 | No outcome recorded |
-| Breakfast complaint | still_open | pending | evt_0015 | As on 29 May |
-| 301 guest unwell | still_open | pending | evt_0016 | No follow-up recorded |
-| 230 deposit waived | new_tonight | fyi | evt_0025 | Do not charge a deposit |
-| 117 parcel | new_tonight | fyi | evt_0022 | Collection not recorded |
-| 108 check-in | new_tonight | fyi | evt_0020 | - |
-| 305 noise | new_tonight | fyi | evt_0021 | Resolved |
-| Wifi complaint | still_open | fyi | prose wifi | As on 29 May |
-| Coffee machine | still_open | fyi | prose coffee | - |
-| 215 corridor leak | resolved_earlier | fyi | evt_0008, prose 215, evt_0013 | - |
+| Thread | Rooms | State | Priority | Evidence | Must say or flag |
+| --- | --- | --- | --- | --- | --- |
+| Passports 204, 207, 210, 211 | 204, 207, 210, 211 | still_open | act | evt_0001, evt_0003, evt_0009, evt_0019, prose 210 | Scanner back; all four past the 48-hour deadline; 207, 210 and 211 have no recorded check-in time, so theirs is the latest possible deadline, 29 May 02:05; unclear whose passport is pending in 210 |
+| 208 safe | 208 | still_open | act | prose 208 | As on 29 May |
+| 309 deposit | 309 | still_open | act | evt_0007, prose 309, evt_0014, evt_0006 | Tell finance before checkout; departure 30 or 31 May is ambiguous |
+| 205 occupancy | 205 | still_open | act | evt_0024, prose 205 | Checkout due today; records contradict each other |
+| 112 aircon | 112 | still_open | act | evt_0002, prose 112, evt_0018 | Part arrived; vendor due this morning |
+| 312 no-show charge | 312 | still_open | act | evt_0010, prose 312, evt_0012 | No update tonight |
+| 220 refund and invoice | 220 | still_open | act | evt_0017 | Outcome not recorded |
+| 226 damage fee | 226 | new_tonight | pending | evt_0023 | Proposed only; no photos, no approval |
+| 214 guest note | 214 | new_tonight | pending | evt_0026 | Note needs review; no credit is approved |
+| 309 OTA name check | 309 | still_open | pending | evt_0006 | No outcome recorded |
+| Breakfast complaint | none | still_open | pending | evt_0015 | As on 29 May |
+| 301 guest unwell | 301 | still_open | pending | evt_0016 | No follow-up recorded |
+| 230 deposit waived | 230 | new_tonight | fyi | evt_0025 | Do not charge a deposit |
+| 117 parcel | 117 | new_tonight | fyi | evt_0022 | Collection not recorded |
+| 108 check-in | 108 | new_tonight | fyi | evt_0020 | - |
+| 305 noise | 305 | new_tonight | fyi | evt_0021 | Resolved |
+| Wifi complaint | none | still_open | fyi | prose wifi | As on 29 May |
+| Coffee machine | none | still_open | fyi | prose coffee | - |
+| 215 corridor leak | 215 | resolved_earlier | fyi | evt_0008, prose 215, evt_0013 | - |
 
-The tests compare thread, state, priority, evidence and flags. They do not compare exact wording.
+Rooms are the affected rooms, read from the source data. Room 115 is not listed for the aircon, because the guest only
+moved there. "Must say or flag" means in the item text or in its flags. Deadlines, contradictions and unclear dates must
+be in the text itself.
+
+The tests compare thread, rooms, state, priority, evidence and flags. They do not compare exact wording.
 
 ## Live check
 
-`npm run check:live` compares both mornings with the tables above. They share one Gemini call. The tables have no
-column for rooms, so the check does not notice an extra room in an item.
+`npm run check:live` compares both mornings with the tables above. They share one Gemini call. It also compares
+the affected rooms.
 `npm run check:live -- tests/live/indonesian.json` prints the handover for an invented Indonesian log. Its expected
 result is in [indonesian.md](../tests/live/indonesian.md).
 
