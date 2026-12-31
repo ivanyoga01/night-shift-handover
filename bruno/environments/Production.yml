@@ -1,0 +1,6 @@
+name: Production
+variables:
+  - name: baseUrl
+    value: https://replace-after-deployment.invalid
+    enabled: true
+    secret: false

@@ -1,0 +1,45 @@
+info:
+  name: Empty feed
+  type: http
+  seq: 3
+
+http:
+  method: POST
+  url: "{{baseUrl}}/handover"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "hotel": {
+          "id": "lumen-sg",
+          "name": "Lumen Boutique Hotel",
+          "timezone": "+08:00"
+        },
+        "events": [],
+        "proseText": "",
+        "morningDate": "2026-05-30"
+      }
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "200"
+    - expression: res.body.morningDate
+      operator: eq
+      value: "2026-05-30"
+    - expression: res.body.items
+      operator: isArray
+    - expression: res.body.sources
+      operator: isDefined
+    - expression: res.body.warnings
+      operator: isArray
+    - expression: res.body.items.length
+      operator: eq
+      value: "0"
+    - expression: res.body.warnings[0]
+      operator: contains
+      value: "No input received"
