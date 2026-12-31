@@ -1,6 +1,6 @@
 name: Production
 variables:
   - name: baseUrl
-    value: https://replace-after-deployment.invalid
+    value: https://handover.ivan-yoga.my.id
     enabled: true
     secret: false

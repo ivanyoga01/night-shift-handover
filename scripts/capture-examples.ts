@@ -32,6 +32,7 @@ const fails = (kind: string, code: string): Case => ({
 
 const CASES: Record<string, Case[]> = {
   'public-url/health': [{ name: '200 running', status: 200 }],
+  'public-url/page': [{ name: '200 page', status: 200 }],
   'public-url/handover-29-may': [{ name: '200 morning of 29 May (real Gemini)', status: 200, description: REAL }],
   'public-url/handover-30-may': [{ name: '200 morning of 30 May (real Gemini)', status: 200, description: REAL }],
   'public-url/empty-feed': [{ name: '200 with a warning', status: 200 }],
@@ -152,7 +153,7 @@ const capture = async (file: string, cases: Case[]) => {
       response: {
         status, statusText: response.statusText,
         headers: [...HEADERS, ...(fake?.includes('--blocked') ? LIMIT_HEADERS : [])].flatMap((h) => { const value = response.headers.get(h); return value === null ? [] : [{ name: h, value }]; }),
-        body: { type: 'json', data: pretty(text) },
+        body: { type: response.headers.get('content-type')?.includes('text/html') ? 'html' : 'json', data: pretty(text) },
       },
     });
   }

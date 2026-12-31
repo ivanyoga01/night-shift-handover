@@ -6,6 +6,7 @@ import type { Handover, HandoverItem } from '../../src/common/types.js';
 import { createApp } from '../../src/app.js';
 import { may29, may30 } from '../support/expected.js';
 import { FakeModel } from '../support/fake-model.js';
+import { sampleRequest } from '../support/sample.js';
 
 interface Example {
   name: string;
@@ -47,6 +48,10 @@ describe('saved Bruno examples', () => {
     const path = example.request.url.replace('{{baseUrl}}', '');
     const app = request(createApp({ model: new FakeModel() }));
     const res = await (example.request.method === 'GET' ? app.get(path) : app.post(path).set('Content-Type', 'application/json').send(example.request.body!.data));
+    if (example.response.body.type === 'html') {
+      expect(res.text).toBe(example.response.body.data);
+      return;
+    }
     const saved = JSON.parse(example.response.body.data);
     if (saved.error) saved.error.requestId = res.body.error?.requestId;
     expect(res.status).toBe(example.response.status);
@@ -67,6 +72,16 @@ describe('saved Bruno examples', () => {
   it('show a rate limit header only where it is the real limit of the example', () => {
     // The recorder raises the limit for itself, so that number would mislead.
     for (const r of open) expect(r.text).not.toMatch(/name: ratelimit/);
+  });
+
+  it('use the same request as the files for curl', () => {
+    for (const day of ['29', '30']) {
+      const { http } = open.find((r) => r.file === `handover-${day}-may.yml`)!;
+      const file = JSON.parse(readFileSync(`examples/handover-${day}-may.json`, 'utf8'));
+      expect(file).toEqual(JSON.parse(http.body!.data));
+      // The sample also gives the number of rooms, which the service does not use.
+      expect(sampleRequest(`2026-05-${day}`)).toMatchObject(file);
+    }
   });
 
   it('hold no key and no address of the computer that recorded them', () => {
