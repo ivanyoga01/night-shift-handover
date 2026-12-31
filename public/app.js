@@ -76,6 +76,9 @@
       const of = (priority) => items.filter((item) => item.priority === priority);
       const [act, pending, fyi] = [of('act'), of('pending'), of('fyi')];
       const none = (text) => el('p', { text });
+      // An earlier shift asked for these, so the manager may still chase them. The items stay in their own group.
+      const resolved = items.filter((item) => item.state === 'newly_resolved').map((item) => splitText(item).heading);
+      if (resolved.length > 0) result.append(el('p', { className: 'resolved', text: `Resolved tonight: ${resolved.join('; ')}` }));
       result.append(el('section', { className: 'act' }, el('h2', { text: `Act now (${act.length})` }),
         ...(act.length > 0 ? showByState(act, sources) : [none('No item is marked for action.')])));
       result.append(el('section', { className: 'compact' }, el('h2', { text: `Pending (${pending.length})` }),
@@ -153,7 +156,7 @@
     errorBox.replaceChildren();
     main.setAttribute('aria-busy', 'true');
     statusLine.hidden = false;
-    statusLine.textContent = 'Reading the night’s entries… The first request may take about a minute while the service starts.';
+    statusLine.textContent = 'Reading the night’s entries… The first request can take a little longer while the service starts.';
     const outcome = await request(AbortSignal.timeout(WAIT_LIMIT_MS));
     if (id !== latestRequest) return;
     statusLine.textContent = '';
