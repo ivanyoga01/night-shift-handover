@@ -13,5 +13,7 @@ Times are local (UTC+07:00).
 | 2026-12-31 | 18:31 | 18:40 | Room fix, shorter item text, stage 3 |
 | 2026-12-31 | 18:40 | 18:41 | Ivan: review of stage 3, with a second AI session rerunning the tests |
 | 2026-12-31 | 18:41 | 18:54 | Early deployment, stage 4 |
+| 2026-12-31 | 18:54 | 18:57 | Ivan: review of stage 4 and manual tests, with a second AI session rerunning the tests and checking the live service |
+| 2026-12-31 | 18:57 | | Headings and wording, stage 5 |
 
 Ivan took a break during stage 2 while the coding agent kept working. No time was subtracted for it.
