@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import type { Trace } from '../src/common/trace.js';
 import type { HandoverRequest } from '../src/common/types.js';
 import { createModel } from '../src/services/create-model.js';
 import { generateHandover } from '../src/services/handover.js';
@@ -11,7 +12,8 @@ let calls = 0;
 const model = createModel(process.env, () => { calls += 1; });
 
 const compare = async (morning: string, rows: Row[]): Promise<number> => {
-  const body = await generateHandover(sampleRequest(morning) as unknown as HandoverRequest, model);
+  const trace: Trace = {};
+  const body = await generateHandover(sampleRequest(morning) as unknown as HandoverRequest, model, trace);
   const left = [...body.items];
   let differences = 0;
   const report = (text: string) => { differences += 1; console.log(`  DIFF ${text}`); };
@@ -32,6 +34,9 @@ const compare = async (morning: string, rows: Row[]): Promise<number> => {
     for (const p of row.never ?? []) if (p.test(everything)) report(`${row.thread}: must not mention ${p}\n       ${everything}`);
   }
   for (const item of left) report(`unexpected item [${item.priority}/${item.state}] ${item.text}\n       evidence ${evidenceOf(item, body).join()}`);
+  for (const removed of trace.removed ?? []) console.log(`  removed: ${JSON.stringify(removed)}`);
+  const act = body.items.filter((i) => i.priority === 'act');
+  console.log(`  words in act items: ${act.flatMap((i) => i.text.split(/\s+/)).filter((w) => /[\p{L}\p{N}]/u.test(w)).length}`);
   for (const warning of body.warnings) console.log(`  warning: ${warning}`);
   if (differences === 0) console.log('  matches the expected table');
   return differences;
