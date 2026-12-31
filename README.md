@@ -1,0 +1,103 @@
+# Night-shift handover
+
+A service for hotels. It turns the structured events and the free-text log of the night shift into a handover that a
+morning manager can act on. Items to act on come first, and every item points to its original text.
+
+- `POST /handover` takes the events, the log and a morning, and returns the handover.
+- Matters that run over several nights are joined into one item, with their current state.
+- Contradictions, missing facts and unclear dates are flagged, not guessed.
+- Gemini only extracts facts from the free text. Code checks each fact against its quote and decides dates, states and
+  priorities. See [DECISIONS.md](DECISIONS.md).
+
+## Run it
+
+You need Node 22 or later.
+
+```sh
+npm ci
+cp .env.example .env
+npm run dev
+```
+
+Put your own Gemini key and model name in `.env`. The service runs on http://localhost:3000.
+
+Without a key:
+
+- `npm run dev:fake` uses a fake model that only knows the sample log.
+- Requests with an empty `proseText` never call the model.
+
+```sh
+curl -X POST http://localhost:3000/handover \
+  -H "Content-Type: application/json" \
+  -d '{"hotel":{"id":"demo","name":"Demo Hotel","timezone":"+08:00"},"events":[{"id":"e1","timestamp":"2026-05-29T23:30:00+08:00","type":"maintenance","room":"401","guest":null,"description":"Aircon not cooling.","status":"unresolved"}],"proseText":"","morningDate":"2026-05-30"}'
+```
+
+The full sample for 29 and 30 May 2026 is in the Bruno collection below.
+
+### With Docker
+
+```sh
+docker build -t night-shift-handover .
+docker run --rm -p 3000:3000 --env-file .env night-shift-handover
+```
+
+### Environment variables
+
+| Name | Default | Meaning |
+| --- | --- | --- |
+| `GEMINI_API_KEY` | none | Needed for requests with free text |
+| `GEMINI_MODEL` | none | Needed for requests with free text |
+| `MODEL_TIMEOUT_MS` | 30000 | How long to wait for the model |
+| `PORT` | 3000 | Port to listen on |
+| `LOG_LEVEL` | info | Winston log level |
+| `RATE_LIMIT_WINDOW_MS` | 60000 | Length of the rate limit window |
+| `RATE_LIMIT_MAX` | 30 | Requests per client in one window |
+| `TRUST_PROXY_HOPS` | 0 | Number of proxies in front of the service |
+
+## Test it
+
+```sh
+npm test
+npm run typecheck
+```
+
+The tests use a fake model and never call Gemini. `npm run check:live` calls the real API once and compares both
+sample mornings with the [expected results](docs/test-plan.md).
+
+### Bruno
+
+The collection is in [bruno](bruno). Open the folder in Bruno and choose the environment `Local`, or use the command line:
+
+```sh
+cd bruno
+npx @usebruno/cli run --env Local --exclude-tags local-fault
+```
+
+Two requests need a service that fails on purpose. Stop the normal service first, because they use the same port:
+
+| Request | Start the service with |
+| --- | --- |
+| `model-failure.yml` | `npm run start:fail` |
+| `rate-limit.yml` | `npm run start:blocked` |
+
+## Errors
+
+Every error has a `code`, a `message`, `retry` (`now`, `later` or `no`) and a `requestId`, which is also in the
+`X-Request-Id` header and in the logs.
+
+## Deployment
+
+The service is prepared for Render, on the free plan with the Docker runtime. It is not deployed yet.
+
+- `GET /health` answers without calling Gemini and does not count towards the rate limit.
+- On the free plan the service stops after 15 minutes without traffic. The first request after that can take about a
+  minute.
+- `TRUST_PROXY_HOPS` must match the number of proxies of the host. [docs/deployment.md](docs/deployment.md) explains how
+  to check it.
+
+## Documents
+
+- [DECISIONS.md](DECISIONS.md): choices, checks and limits.
+- [docs/prd.md](docs/prd.md): requirements and rules found in the data.
+- [docs/test-plan.md](docs/test-plan.md): expected results, written before the code.
+- [docs/walkthrough](docs/walkthrough): what was built and checked in each stage.
