@@ -1,19 +1,25 @@
 # Implementation stages
 
-Budget: about 2 hours, including planning. Estimates are budgets, not measurements. Actual times go in
+Budget: about 2 hours, including planning, Ivan's reviews and the UAT. Estimates are budgets, not measurements. Actual times go in
 [time-log.md](time-log.md). A stage is done only when its tests pass and its walkthrough is written.
 
 | Stage | Result | Budget |
 | --- | --- | --- |
-| 0 | Reading, planning, setup | 20 min |
+| 0 | Reading, planning, setup | 8 min, actual |
+| - | Ivan's review of the planning | 10 min |
 | 1 | Correct handover for 29 and 30 May with a fake model client | 30 min |
 | 2 | Real extraction with Gemini and the grounding check | 20 min |
 | 3 | Validation, failure handling, logging, rate limit | 15 min |
-| 4 | Browser view | 15 min |
-| 5 | Bruno examples from real responses | 10 min |
+| 4 | Browser view | 10 min |
+| 5 | Bruno examples from real responses | 7 min |
 | 6 | Docker, deployment, final docs | 10 min |
+| - | Ivan's UAT | 10 min |
 | | **Total** | **120 min** |
-| 7 | Playwright flow | 10 min, over budget |
+| 7 | Playwright flow | 10 min, cut unless time is left |
+
+To make room for the review and the UAT: stage 7 is cut, stage 4 loses all styling beyond a readable
+layout, and stage 5 only saves the cases listed in the test plan. Reviews between stages use the time that
+a stage leaves over; the time log shows the real total.
 
 ## Stage 1: correct handover for 29 and 30 May
 
@@ -22,7 +28,8 @@ night window, reconciliation, priority, `POST /handover`, and a fake model clien
 written by hand from the prose log.
 
 - Unit: window and timezone, reconciliation, priority.
-- API e2e: 29 May, 30 May, empty feed, prompt injection.
+- API e2e: 29 May, 30 May, empty feed, prompt injection, events without prose while the model is down
+  (200), prose while the model is down (502).
 - Bruno: requests for 29 May, 30 May and empty feed, with assertions.
 - Accept when: both mornings match the expected tables in [test-plan.md](test-plan.md).
 
@@ -44,8 +51,13 @@ prose and model name, and `npm run check:live`.
 Build: Zod schemas, central error handler, request ID, structured logs, rate limit, and local-only
 start commands for a failing model and a low limit.
 
+Rate limit: 30 requests per minute per client IP. One Bruno run is about 7 requests and ten repeats of both
+mornings are 20, so a reviewer can do both within a minute. The IP comes from the entry that the known
+proxy adds, counted by `TRUST_PROXY_HOPS`; anything a client puts in front of it is ignored.
+
 - Unit: input validation.
 - API e2e: malformed JSON, invalid date, invalid timestamp, wrong field types, model failure, 413, 429,
+  separate limits for two clients behind the proxy, no new limit for a forged forwarded header,
   and a test that captured logs contain no guest names or descriptions.
 - Bruno: requests for each of these cases.
 - Accept when: no failure returns 200, and no error body contains a stack trace or input text.
@@ -81,10 +93,9 @@ One flow: choose a morning, see items, open a source, see loading, error and ret
 
 ## What to cut
 
-In this order:
+Stage 7 is already cut. If more must go:
 
-1. Stage 7. The UAT covers the same flow by hand.
-2. The capture script in stage 5. Save the examples from the Bruno app instead.
-3. The in-memory cache in stage 2. This weakens R15, so DECISIONS.md must say so.
+1. The capture script in stage 5. Save the examples from the Bruno app instead.
+2. The in-memory cache in stage 2. This weakens R15, so DECISIONS.md must say so.
 
 Never cut: correct output for both mornings, the grounding check, 4xx handling, model failure handling.
