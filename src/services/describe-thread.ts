@@ -1,4 +1,4 @@
-import type { Entry, HandoverItem, Topic } from '../common/types.js';
+import type { Entry, HandoverItem, Signal, Topic } from '../common/types.js';
 import {
   addDays, formatDate, formatInstant, localDate, localTime, nextWeekday, nightWindow, parseDayMonth,
 } from './night-window.js';
@@ -22,19 +22,52 @@ const LABEL: Record<Topic, string> = {
   walk_in: 'walk-in', other: 'note',
 };
 
+/** Each action names its object, because a hurried reader sees only the room and the action. */
 const ACTION: Partial<Record<Topic, string>> = {
-  aircon: 'Follow up the repair.',
-  leak: 'Follow up the repair.',
-  safe: 'Get it opened; confirm where the guest is.',
-  passport_reporting: 'Scan and submit now.',
-  identity_check: 'Complete the outstanding name check.',
+  aircon: 'Follow up the aircon repair.',
+  leak: 'Follow up the leak repair.',
+  safe: 'Get the room safe opened and find the guest.',
+  wifi: 'Follow up the wifi problem.',
+  equipment: 'Follow up the equipment problem.',
+  identity_check: 'Complete the name check.',
   deposit: 'Settle the uncollected deposit before checkout.',
-  no_show_charge: 'Decide what to do about the no-show charge.',
-  damage: 'Review the evidence and decide on the proposed charge.',
-  checkout_request: 'Confirm the outcome; none is recorded.',
-  occupancy: 'Reconcile the record before billing.',
-  incident: 'Check whether the guest needs follow-up.',
-  guest_message: 'Review the note; no entry approves what it asks for.',
+  no_show_charge: 'Decide on the no-show charge.',
+  damage: 'Review the evidence for the damage charge.',
+  checkout_request: 'Follow up the checkout request; no outcome is recorded.',
+  occupancy: 'Reconcile the occupancy record before billing.',
+  noise: 'Follow up the noise complaint.',
+  complaint: 'Follow up the complaint.',
+  incident: 'Check whether the guest needs help after the incident.',
+  guest_message: 'Review the guest note; no entry approves what it asks for.',
+  parcel: 'Follow up the parcel.',
+  keycard: 'Follow up the keycard problem.',
+  check_in: 'Follow up the check-in.',
+  walk_in: 'Follow up the walk-in.',
+};
+
+const DISPUTED: Partial<Record<Topic, string>> = {
+  no_show_charge: 'no-show charge', damage: 'damage charge', deposit: 'deposit',
+};
+
+const VISIT: Partial<Record<Topic, string>> = {
+  aircon: 'aircon repair visit', leak: 'leak repair visit', safe: 'safe repair visit', wifi: 'wifi repair visit',
+};
+
+const chooseAction = (thread: Thread, rooms: string[], signals: ReadonlySet<Signal>, visit: string | null, morning: string): string => {
+  const { topic } = thread;
+  if (signals.has('trapped')) return 'Free the trapped person now.';
+  if (signals.has('danger')) return 'Check the danger now and make sure everyone is safe.';
+  if (signals.has('ongoing_damage')) return 'Stop the ongoing damage now.';
+  if (signals.has('disputed')) return `Check the disputed ${DISPUTED[topic] ?? 'charge'}.`;
+  if (visit && visit <= morning) {
+    const name = VISIT[topic] ?? 'scheduled visit';
+    return visit === morning ? `Confirm the ${name} today.` : `Check whether the ${name} took place.`;
+  }
+  if (topic === 'passport_reporting') return `Scan and submit the ${rooms.length > 1 ? 'passports' : 'passport'}.`;
+  if (topic === 'deposit' && thread.entries.some((e) => /\bfinance\b/i.test(e.statement))) return 'Settle the deposit with finance before checkout.';
+  const type = latest(thread).eventType;
+  // The type is free text from the feed, so only a plain word is repeated.
+  return ACTION[topic] ?? (type && /^[a-z]{3,20}$/i.test(type) ? `Follow up the ${type.toLowerCase()} entry.` : 'Review the entry and follow up.');
 };
 
 const MONEY: ReadonlySet<Topic> = new Set<Topic>(['deposit', 'no_show_charge', 'damage']);
@@ -49,7 +82,7 @@ const shortNight = ({ morning }: Entry) => {
   const [day, month] = from.split(' ');
   return month === to.split(' ')[1] ? `${day}–${to}` : `${from}–${to}`;
 };
-const night = (entry: Entry) => (entry.undated ? 'undated log' : `night to ${formatDate(entry.morning)}`);
+const night = (entry: Entry) => (entry.undated ? 'undated log' : `night of ${shortNight(entry)}`);
 
 /** Words that mark the key sentence of a statement: first for what makes it urgent, then for its topic. */
 const URGENT_WORDS = /\bdisput|\b(stuck|trapped|evacuat\w*|gas|fire|pouring|flood\w*|locked)\b/i;
@@ -168,6 +201,7 @@ export const describeThread = (thread: Thread, ctx: Context): HandoverItem | nul
   const signals = new Set(thread.entries.flatMap((e) => e.signals));
   const evidence = new Set(thread.entries);
   const reasons: ActReason[] = [];
+  const visit = open && !last.undated ? scheduledDay(thread, ctx) : null;
   const notes: Note[] = [];
   const note = (flag: string, brief?: string) => notes.push(brief ? { flag, brief } : { flag });
   const noteInFull = (flag: string) => note(flag, flag);
@@ -189,11 +223,10 @@ export const describeThread = (thread: Thread, ctx: Context): HandoverItem | nul
       passports.evidence.forEach((e) => evidence.add(e));
     }
 
-    const visit = last.undated ? null : scheduledDay(thread, ctx);
     if (visit && visit <= ctx.morning) {
       reasons.push('due');
-      if (visit === ctx.morning) notes.push({ flag: `The scheduled visit is due today, ${today}.`, brief: `Visit due today, ${today}.`, covers: /\bscheduled\b/i });
-      else note(`The visit was scheduled for ${formatDate(visit)}; no entry confirms that it happened.`, `The visit was due ${formatDate(visit)}; no entry confirms it.`);
+      if (visit === ctx.morning) notes.push({ flag: `The scheduled visit is due today, ${today}.`, brief: `Due today, ${today}.`, covers: /\bscheduled\b/i });
+      else note(`The visit was scheduled for ${formatDate(visit)}; no entry confirms that it happened.`, `It was due ${formatDate(visit)}; no entry confirms it.`);
     }
 
     const planned = LEAVES_WITH_GUEST.has(topic) ? plannedCheckout(thread, ctx) : null;
@@ -232,7 +265,10 @@ export const describeThread = (thread: Thread, ctx: Context): HandoverItem | nul
 
     if (thread.reopened) note('An earlier entry calls this settled, but a later entry reopens it.', 'Another entry calls it settled.');
     if (last.rawStatus && /for awareness/i.test(last.statement)) {
-      note(`The text says it is for awareness, but the status is ${last.rawStatus}.`, `Logged "for awareness", but the status is ${last.rawStatus}.`);
+      notes.push({
+        flag: `The text says it is for awareness, but the status is ${last.rawStatus}.`,
+        brief: `Logged "for awareness", but the status is ${last.rawStatus}.`, covers: /\bfor awareness\b/i,
+      });
     }
     if (last.status === 'unconfirmed') note('The writer only assumed that this was over; no entry confirms it.', 'The fix is not confirmed.');
     if (NEEDS_LOCATION.has(topic) && rooms.length === 0) note('The room and guest are not recorded.', 'Room and guest not recorded.');
@@ -271,24 +307,21 @@ export const describeThread = (thread: Thread, ctx: Context): HandoverItem | nul
     lowImpact: signals.has('low_impact') || last.status === 'unconfirmed',
     reasons,
   });
-  const asksFinance = topic === 'deposit' && thread.entries.some((e) => /\bfinance\b/i.test(e.statement));
-  const action = priority === 'fyi' ? null
-    : reasons.includes('emergency') ? 'Check the situation now and confirm that everyone is safe.'
-    : signals.has('disputed') ? 'Verify, then keep or reverse.'
-    : asksFinance ? 'Settle with finance before checkout.'
-    : ACTION[topic] ?? 'Review and follow up.';
+  const action = priority === 'fyi' ? null : chooseAction(thread, rooms, signals, visit, ctx.morning);
 
-  const where = rooms.length > 0 ? `${plural(rooms).replace(/^r/, 'R')} ${rooms.join(', ')}, ${LABEL[topic]}:` : `${LABEL[topic].replace(/^./, (c) => c.toUpperCase())}:`;
+  // With an action, the action names the matter. Without one, the label does.
+  const label = action ? '' : LABEL[topic];
+  const head = [rooms.join(', '), label].filter(Boolean).join(', ').replace(/^./, (c) => c.toUpperCase());
   // The notes on open passports already hold the key fact.
   const factsInNotes = open && topic === 'passport_reporting';
   const { text, left } = composeText({
-    head: where,
+    head: head && `${head}:`,
     action,
     statement: factsInNotes || !last.statement.trim() ? null : last.statement,
-    when: last.undated || last.morning === ctx.morning ? '' : shortNight(last),
+    when: last.undated || last.morning === ctx.morning ? '' : `reported overnight ${shortNight(last)}`,
     keyPatterns: [URGENT_WORDS, ...(TOPIC_WORDS[topic] ? [TOPIC_WORDS[topic]] : [])],
     notes,
-    covers: asksFinance ? /\bto finance\b/i : undefined,
+    covers: action?.includes('finance') ? /\bto finance\b/i : undefined,
   });
   const rest = factsInNotes ? last.statement : left.join(' ');
   if (rest) note(`Also recorded (${night(last)}): ${rest}`);

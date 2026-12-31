@@ -9,16 +9,16 @@ export const modelFailure = (cause: unknown): HttpError => {
     new HttpError(message, 502, code, { retry, logDetails });
 
   if (name === 'ModelNotConfigured' || (upstreamStatus !== undefined && [400, 401, 403, 404].includes(upstreamStatus))) {
-    return fail('MODEL_MISCONFIGURED', 'The free-text log could not be read because the service is not set up correctly. Retrying does not help; tell the operator.', 'no');
+    return fail('MODEL_MISCONFIGURED', 'The free-text log could not be read because the service is not set up correctly.', 'no');
   }
   if (upstreamStatus === 429) {
-    return fail('MODEL_QUOTA', 'The free-text log could not be read because the usage limit of the model is reached. Retrying now does not help; try again later.', 'later');
+    return fail('MODEL_QUOTA', 'The free-text log could not be read because the usage limit of the model is reached.', 'later');
   }
   if (name === 'ModelTimeout' || name === 'AbortError' || name === 'RequestTimeoutError') {
-    return fail('MODEL_TIMEOUT', 'Reading the free-text log took too long. Try again.', 'now');
+    return fail('MODEL_TIMEOUT', 'Reading the free-text log took too long.', 'now');
   }
   if (name === 'ModelIncomplete' || name === 'SyntaxError' || name === 'ZodError' || name === '$ZodError') {
-    return fail('MODEL_INVALID_OUTPUT', 'The free-text log could not be read reliably. Try again.', 'now');
+    return fail('MODEL_INVALID_OUTPUT', 'The free-text log could not be read reliably.', 'now');
   }
-  return fail('MODEL_UNAVAILABLE', 'The free-text log could not be read because the model did not respond. Try again.', 'now');
+  return fail('MODEL_UNAVAILABLE', 'The free-text log could not be read because the model did not respond.', 'now');
 };
