@@ -13,10 +13,10 @@ Requirement IDs are defined in [prd.md](prd.md). UAT step numbers refer to [uat.
 | ID | Unit test | API e2e test | UAT | Bruno example |
 | --- | --- | --- | --- | --- |
 | R1 | Input validation | 29 May, 30 May | 1 | 29 May, 30 May |
-| R2 | Prose splitting and dating | 30 May uses both formats | 5, 6 | 29 May, 30 May |
-| R3 | Reconciliation | State per thread, both mornings | 3, 4, 7 | 29 May, 30 May |
-| R4 | Priority | Priority per thread, both mornings | 2 | 29 May, 30 May |
-| R5 | Grounding check, invented quote rejected | Invented quote never in response | 5 | - |
+| R2 | Log headings in several formats and languages; dates proposed by the model | 30 May uses both formats | 5, 6 | 29 May, 30 May |
+| R3 | Reconciliation; clear, unclear and unrelated fixes in one room | State per thread, both mornings | 3, 4, 7 | 29 May, 30 May |
+| R4 | Priority; emergencies, urgent requests and look-alikes that are neither | Priority per thread, both mornings | 2 | 29 May, 30 May |
+| R5 | Quote, number, room and coverage checks | Invented quote never in response | 5 | - |
 | R6 | Flags for D1, D3, D9, D11, D12 | Flags present, both mornings | 8, 9, 17, 18 | 29 May, 30 May |
 | R7 | - | Exact top-level fields, no envelope | - | All 200 cases |
 | R8 | Refs resolve to sources | Every ref resolves; text equals the input | 5 | 29 May, 30 May |
@@ -24,8 +24,8 @@ Requirement IDs are defined in [prd.md](prd.md). UAT step numbers refer to [uat.
 | R10 | Night window, 07:00 boundary, offsets | evt_0014 absent on 29 May | 3 | 29 May |
 | R11 | Relative date flag | 208 and 309 flagged | 8, 9 | 30 May |
 | R12 | Input validation | Malformed JSON, invalid date, timestamp, types | - | One per case |
-| R13 | - | Model error and timeout return 502; with empty prose the model is not called and events still return 200 | 11 | Model failure |
-| R14 | - | Injection changes no other item | 10 | 30 May |
+| R13 | - | Model error and invalid output return 502 (the timeout has a unit test); with empty prose the model is not called and events still return 200 | 11 | Model failure |
+| R14 | Small talk cannot hide a number or an emergency | Injection in an event and in the log changes no other item | 10 | 30 May |
 | R15 | Cache key; priority is a pure function | Same request twice gives the same result | 14 | - |
 | R16 | - | Browser e2e: choose, open source | 1, 5 | - |
 | R17 | - | Browser e2e: loading, error, retry | 11, 12 | - |
@@ -88,6 +88,13 @@ Window: after 29 May 07:00, up to 30 May 07:00, +08:00.
 | 215 corridor leak | resolved_earlier | fyi | evt_0008, prose 215, evt_0013 | - |
 
 The tests compare thread, state, priority, evidence and flags. They do not compare exact wording.
+
+## Live check
+
+`npm run check:live` compares both mornings with the tables above. They share one Gemini call. The tables have no
+column for rooms, so the check does not notice an extra room in an item.
+`npm run check:live -- tests/live/indonesian.json` prints the handover for an invented Indonesian log. Its expected
+result is in [indonesian.md](../tests/live/indonesian.md).
 
 ## Bruno collection
 
