@@ -5,7 +5,7 @@ describe('priority', () => {
   it('is fyi for anything resolved, whatever the reasons were', () => {
     expect(decidePriority({ open: false, lowImpact: false, reasons: ['disputed'] })).toBe('fyi');
   });
-  it.each(['compliance', 'guest_blocked', 'disputed', 'billing_in_doubt', 'departing_guest_request', 'due'] as const)(
+  it.each(['compliance', 'guest_blocked', 'disputed', 'billing_in_doubt', 'departing_guest_request', 'due', 'emergency', 'urgent_request'] as const)(
     'is act for an open thread with reason %s', (reason) => {
       expect(decidePriority({ open: true, lowImpact: false, reasons: [reason] })).toBe('act');
     });

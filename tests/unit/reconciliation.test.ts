@@ -115,4 +115,70 @@ describe('reconciliation on an invented feed', () => {
     const { warnings } = await run([ev('2027-02-01T23:30', 'maintenance', '501', 'Aircon noisy.', 'pending')], '2027-02-03');
     expect(warnings.join()).toMatch(/3 Feb/);
   });
+
+  const DAY1 = '2027-02-01T23:30';
+  const DAY2 = '2027-02-02T23:30';
+
+  it.each([
+    ['Smell of gas on floor 2, guests evacuated.', 'incident'],
+    ['Guest stuck in the lift between floors 3 and 4.', 'maintenance'],
+    ['Lift stopped with two people trapped inside.', 'other'],
+    ['Water pouring through the ceiling of the lobby.', 'facilities'],
+    ['Safe key lost. Please call the vendor first thing.', 'note'],
+  ])('acts on an open emergency or urgent request: %s', async (description, type) => {
+    expect((await run([ev(DAY1, type, null, description, 'pending')], '2027-02-02')).items[0]!.priority).toBe('act');
+  });
+
+  it.each([
+    ['Gas smell reported, engineer found no gas leak. Resolved.', 'incident', 'resolved', 'fyi'],
+    ['Guest felt unwell, declined ambulance.', 'incident', 'pending', 'pending'],
+    ['Fire drill planned next week, no evacuation tonight.', 'note', 'pending', 'pending'],
+    ['Lift stuck on floor 3, nobody inside.', 'maintenance', 'pending', 'pending'],
+    ['Suitcase stuck in the wardrobe. Not urgent.', 'note', 'pending', 'pending'],
+  ])('does not raise the alarm for: %s', async (description, type, status, priority) => {
+    expect((await run([ev(DAY1, type, null, description, status)], '2027-02-02')).items[0]!.priority).toBe(priority);
+  });
+
+  it.each([
+    ['maintenance', 'Shower tap broken.', 'maintenance', 'Shower tap in 401 repaired.'],
+    ['complaint', 'Guest complains about dirty towels.', 'housekeeping', 'Towels replaced.'],
+  ])('closes a %s when a later entry clearly names the same thing', async (t1, d1, t2, d2) => {
+    const { items } = await run([ev(DAY1, t1, '401', d1, 'unresolved'), ev(DAY2, t2, '401', d2, 'resolved')], '2027-02-03');
+    expect(items).toHaveLength(1);
+    expect(items[0]!.state).toBe('newly_resolved');
+    expect(items[0]!.refs).toHaveLength(2);
+  });
+
+  it.each([
+    ['a vague fix', 'Shower tap broken.', 'All sorted now.'],
+    ['a partly matching fix', 'Shower tap broken.', 'Shower curtain replaced.'],
+    ['a fix for one of two problems', 'Shower tap and television broken.', 'Television repaired.'],
+  ])('keeps the problem open but points to %s', async (_name, d1, d2) => {
+    const events = [ev(DAY1, 'maintenance', '401', d1, 'unresolved'), ev(DAY2, 'maintenance', '401', d2, 'resolved')];
+    const { items } = await run(events, '2027-02-03');
+    const open = items.find((i) => i.refs[0] === events[0]!.id)!;
+    expect(open.state).toBe('still_open');
+    expect(open.refs).toContain(events[1]!.id);
+    expect(open.text).toMatch(/may have resolved/i);
+  });
+
+  it('neither merges nor links unrelated problems in the same room', async () => {
+    const events = [
+      ev(DAY1, 'maintenance', '401', 'Aircon not cooling.', 'unresolved'),
+      ev(DAY1, 'complaint', '401', 'Guest complains about dirty towels.', 'unresolved'),
+      ev(DAY2, 'maintenance', '401', 'Bedside lamp bulb changed.', 'resolved'),
+    ];
+    const { items } = await run(events, '2027-02-03');
+    expect(items).toHaveLength(3);
+    expect(items.filter((i) => i.state === 'still_open')).toHaveLength(2);
+    expect(items.every((i) => i.refs.length === 1)).toBe(true);
+  });
+
+  it('does not link a fix in another room', async () => {
+    const { items } = await run([
+      ev(DAY1, 'maintenance', '401', 'Shower tap broken.', 'unresolved'),
+      ev(DAY2, 'maintenance', '402', 'Shower tap repaired.', 'resolved'),
+    ], '2027-02-03');
+    expect(items.find((i) => i.rooms.includes('401'))).toMatchObject({ state: 'still_open', refs: [expect.any(String)] });
+  });
 });

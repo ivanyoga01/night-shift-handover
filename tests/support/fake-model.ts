@@ -1,7 +1,7 @@
-import type { ModelClient, ProseFact, ProseSection } from '../../src/common/types.js';
+import type { ModelClient, ProseFact } from '../../src/common/types.js';
 
 // Written by hand from docs/assessment/data/night-logs.md, as a careful reader would extract it.
-const base = { nextDayDeparture: false, signals: [] } satisfies Partial<ProseFact>;
+const base = { section: 1, nextDayDeparture: false, signals: [] } satisfies Partial<ProseFact>;
 export const sampleFacts: ProseFact[] = [
   {
     ...base,
@@ -19,7 +19,7 @@ export const sampleFacts: ProseFact[] = [
     ...base,
     quote: "The leak in the 2nd floor corridor (near 215) got worse tonight — there was a steady drip and the carpet was getting soaked, so I put a bucket down and moved the wet floor sign. I tried the maintenance line and the building management emergency number, eventually got through to building management who said they'd send someone but no one came before I left. Still not fixed. Please chase this first thing, it's right outside a guest room.",
     summary: 'The corridor leak near 215 got worse. Building management said they would send someone, but no one came before the end of the shift.',
-    topic: 'leak', rooms: ['215'], status: 'open',
+    topic: 'leak', rooms: ['215'], status: 'open', signals: ['urgent_request'],
   },
   {
     ...base,
@@ -59,19 +59,30 @@ export const sampleFacts: ProseFact[] = [
   },
 ];
 
+export const sampleChatter = [
+  'Hi all, covering tonight, system was down most of the shift so writing this up by hand, sorry if messy.',
+  'Pretty quiet night overall.',
+  "That's it from me.",
+].map((quote) => ({ section: 1, quote }));
+
 export class FakeModel implements ModelClient {
   calls = 0;
-  constructor(private readonly facts: ProseFact[] = sampleFacts) {}
-  async extractFacts(_sections: ProseSection[]): Promise<ProseFact[]> {
+  constructor(private readonly output: unknown = { facts: sampleFacts, dates: [], chatter: sampleChatter }) {}
+  async extract(): Promise<unknown> {
     this.calls += 1;
-    return structuredClone(this.facts);
+    return structuredClone(this.output);
   }
 }
 
 export class DownModel implements ModelClient {
   calls = 0;
-  async extractFacts(): Promise<ProseFact[]> {
+  async extract(): Promise<unknown> {
     this.calls += 1;
     throw new Error('model unavailable');
   }
 }
+
+export const fact = (quote: string, change: Partial<ProseFact> = {}): ProseFact => ({
+  section: 1, quote, summary: 'Something was logged.', topic: 'other', rooms: [], status: 'open',
+  nextDayDeparture: false, signals: [], ...change,
+});
