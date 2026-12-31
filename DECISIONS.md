@@ -20,7 +20,7 @@ Skipped, and why:
 | React, editing and notifications | The brief asks for a small view, and plain HTML and JavaScript are enough |
 | A test in a real browser (Playwright) | The page script is tested in a simulated DOM, and Ivan [tested it by hand](docs/uat.md) |
 
-The work took longer than two hours of the clock. The [time log](docs/time-log.md) has the total.
+The work took slightly longer than two hours, not counting the preparation with AI before it. The [time log](docs/time-log.md) has the total.
 
 ## Why the structure of my own starter kit
 
