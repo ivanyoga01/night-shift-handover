@@ -1,6 +1,6 @@
 # Decisions
 
-Status: stage 1 is built. Empty sections are filled in when they become true.
+Status: stages 1 and 2 are built. Empty sections are filled in when they become true.
 
 ## Before the timed work
 
@@ -9,9 +9,8 @@ That conversation also covered reading the brief. It is not included in [docs/ti
 
 ## What we built and what we deliberately skipped
 
-Built so far: `POST /handover` with night windows, reconciliation, priorities and flags. Free text is read by a
-fake model client only; the Gemini client does not exist yet, so the real service returns 502 for a request
-with prose. There is no browser view and no deployment. The planned scope and the skipped items are in
+Built so far: `POST /handover` with night windows, reconciliation, priorities and flags, and Gemini for the free-text
+log. There is no browser view and no deployment. The planned scope and the skipped items are in
 [docs/prd.md](docs/prd.md).
 
 ## Reconciliation across nights
@@ -28,13 +27,34 @@ When in doubt the entries stay separate, because a duplicate is visible and a wr
 
 ## Grounding, incomplete and contradictory input
 
-Built so far: item text is made of the recorded description, or the model's summary for prose, plus sentences that
-code writes from the entries. Every sentence belongs to entries listed in `refs`. Long quotations are left out
-of the item text and stay in the source, so a note from a guest is reported but never repeated as a statement.
-Code writes the flags for contradictions, missing information and unclear dates.
+Item text is made of the recorded description, or the model's summary for prose, plus sentences that code writes from
+the entries. Long quotations in events and the content of notes stay in the source and are not repeated.
 
-A fact with a quote that is not in the log is dropped with a warning, but this has no test yet. The full
-grounding check is stage 2.
+The model only extracts facts. Code decides dates, threads, states, priorities and flags, and checks the output:
+
+- The quote must be in the log. Only whitespace may differ.
+- Every number in the summary and every room must be in the quote. A room may also come from the subheading above it.
+- Every line of the log must be covered. What the model leaves out is shown as an item that points to the source.
+- Output without a usable shape, a timeout or an API error returns 502.
+
+The limit of these checks: they prove that the evidence exists and that numbers match. They do not prove that a
+translation or summary is right, so the original text is always in `sources`.
+
+Google's documentation says that content sent on the free tier may be used to improve Google products. That is
+acceptable for this invented sample. Real guest data needs a paid tier. Requests are sent with `store: false`.
+
+## Review with a second AI session
+
+Ivan uses a second AI session to review documents and results. After stage 1 it reran the tests and tried unseen input.
+That showed three gaps, which the sample data does not reveal:
+
+| Gap | Fixed in |
+| --- | --- |
+| Free-text logs were dropped unless the heading had one exact form | f3c7970 |
+| A gas smell, a person stuck in a lift and water through a ceiling were only `pending` | 2683b0b |
+| Problems stayed open after a later entry had resolved them in other words | dd57a68 |
+
+The tests for all three were committed first, in 1e94f02.
 
 ## Where AI helped most, and one claim we verified
 
@@ -55,4 +75,9 @@ Not written yet.
 
 ## Limits on unseen input
 
-Not measured yet.
+- Emergency words, topics and subject matching for structured events are English only. Prose in other languages gets
+  its topics and signals from the model.
+- Two words for one thing, such as "tap" and "faucet", are not joined. The open item points to the later entry.
+- Dates in headings outside English, Indonesian and Chinese depend on the model. That path has unit tests, but no live
+  test yet.
+- The model may list a room that is only mentioned in passing. See [stage 2](docs/walkthrough/stage-2.md).
