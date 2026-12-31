@@ -32,7 +32,7 @@ const ACTION: Partial<Record<Topic, string>> = {
   no_show_charge: 'Decide what to do about the no-show charge.',
   damage: 'Review the evidence and decide on the proposed charge.',
   checkout_request: 'Confirm the outcome; none is recorded.',
-  occupancy: 'Reconcile the record before billing continues.',
+  occupancy: 'Reconcile the record before billing.',
   incident: 'Check whether the guest needs follow-up.',
   guest_message: 'Review the note; no entry approves what it asks for.',
 };
@@ -275,7 +275,7 @@ export const describeThread = (thread: Thread, ctx: Context): HandoverItem | nul
   const action = priority === 'fyi' ? null
     : reasons.includes('emergency') ? 'Check the situation now and confirm that everyone is safe.'
     : signals.has('disputed') ? 'Verify, then keep or reverse.'
-    : asksFinance ? 'Settle it with finance before checkout.'
+    : asksFinance ? 'Settle with finance before checkout.'
     : ACTION[topic] ?? 'Review and follow up.';
 
   const where = rooms.length > 0 ? `${plural(rooms).replace(/^r/, 'R')} ${rooms.join(', ')}, ${LABEL[topic]}:` : `${LABEL[topic].replace(/^./, (c) => c.toUpperCase())}:`;
