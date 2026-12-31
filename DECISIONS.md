@@ -3,6 +3,11 @@
 Status: planning is done and no application code exists yet. Empty sections are filled in when they
 become true.
 
+## Before the timed work
+
+Ivan discussed the stack, the project structure and the first prompt with AI before the timed work started.
+That conversation also covered reading the brief. It is not included in [docs/time-log.md](docs/time-log.md).
+
 ## What we built and what we deliberately skipped
 
 Built so far: planning documents only. The planned scope and the skipped items are in
