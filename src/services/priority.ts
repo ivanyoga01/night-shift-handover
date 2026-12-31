@@ -1,6 +1,8 @@
 import type { Priority } from '../common/types.js';
 
 export type ActReason =
+  | 'emergency'
+  | 'urgent_request'
   | 'compliance'
   | 'guest_blocked'
   | 'disputed'

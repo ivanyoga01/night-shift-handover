@@ -1,5 +1,6 @@
-import type { Entry, EntryStatus, HotelEvent, Signal, Topic } from '../common/types.js';
+import type { Entry, EntryStatus, HotelEvent, Topic } from '../common/types.js';
 import { shiftMorning } from './night-window.js';
+import { textSignals } from './text-signals.js';
 
 const STATUS: Record<string, EntryStatus> = {
   resolved: 'resolved', closed: 'resolved', done: 'resolved',
@@ -16,7 +17,7 @@ const TOPIC_BY_TYPE: Record<string, Topic> = {
 // Order matters: a leaking aircon is an aircon problem, and a no-show fee is not a deposit.
 const TOPIC_BY_TEXT: Array<[RegExp, Topic]> = [
   [/air-?\s?con|compressor/i, 'aircon'],
-  [/\bleak|\bdripping/i, 'leak'],
+  [/\bleak|\bdripping|\bwater\b[^.]*\bceiling\b/i, 'leak'],
   [/\bsafe (box|won't|will not|is|would not|door)|\broom safe\b/i, 'safe'],
   [/\bwi-?fi\b/i, 'wifi'],
   [/\bno-?\s?show\b/i, 'no_show_charge'],
@@ -26,12 +27,6 @@ const TOPIC_BY_TEXT: Array<[RegExp, Topic]> = [
   [/\bparcel|\bpackage\b/i, 'parcel'],
   [/\bnoise\b/i, 'noise'],
   [/room (looks|appears|seems) empty|not slept in/i, 'occupancy'],
-];
-
-const SIGNALS: Array<[RegExp, Signal]> = [
-  [/\bdisput/i, 'disputed'],
-  [/before we (keep|continue|go on) (billing|charging)/i, 'billing_in_doubt'],
-  [/(passport|cash|wallet|medication|belongings)[^.]*\b(locked|stuck) in|\b(locked|stuck) in[^.]*(passport|cash|wallet|medication|belongings)/i, 'guest_blocked'],
 ];
 
 const NEXT_DAY_DEPARTURE = /(check(s|ing)?[- ]?out|leav(e|es|ing)|depart(s|ing)?)\b[^.]{0,20}\btomorrow|\btomorrow\b[^.]{0,30}(check[- ]?out|leav|depart|flight)/i;
@@ -78,13 +73,17 @@ export const normaliseEvents = (events: HotelEvent[], timezone: string) => {
       statement: withoutQuotations(event.description),
       at,
       morning: shiftMorning(at, timezone),
+      undated: false,
+      dateNote: null,
+      unread: false,
+      eventType: event.type,
       topic: classify(event),
       rooms: event.room ? [event.room] : roomsInText(event.description),
       guest: event.guest ?? null,
       status: status ?? 'open',
       rawStatus: event.status,
       nextDayDeparture: NEXT_DAY_DEPARTURE.test(event.description),
-      signals: SIGNALS.filter(([pattern]) => pattern.test(event.description)).map(([, signal]) => signal),
+      signals: textSignals(event.description),
     };
   });
   return { entries, warnings };
