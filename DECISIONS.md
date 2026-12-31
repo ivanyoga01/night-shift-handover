@@ -1,6 +1,6 @@
 # Decisions
 
-Status: stages 1 and 2 are built. Empty sections are filled in when they become true.
+Status: stages 1 to 3 are built. Empty sections are filled in when they become true.
 
 ## Before the timed work
 
@@ -10,7 +10,7 @@ That conversation also covered reading the brief. It is not included in [docs/ti
 ## What we built and what we deliberately skipped
 
 Built so far: `POST /handover` with night windows, reconciliation, priorities and flags, and Gemini for the free-text
-log. There is no browser view and no deployment. The planned scope and the skipped items are in
+log, input validation, structured logs and a rate limit. There is no browser view and no deployment. The planned scope and the skipped items are in
 [docs/prd.md](docs/prd.md).
 
 ## Reconciliation across nights
@@ -35,7 +35,7 @@ The model only extracts facts. Code decides dates, threads, states, priorities a
 - The quote must be in the log. Only whitespace may differ.
 - Every number in the summary and every room must be in the quote. A room may also come from the subheading above it.
 - Every line of the log must be covered. What the model leaves out is shown as an item that points to the source.
-- Output without a usable shape, a timeout or an API error returns 502.
+- Output without a usable shape, a timeout or an API error returns 502, and the error says whether retrying helps.
 
 The limit of these checks: they prove that the evidence exists and that numbers match. They do not prove that a
 translation or summary is right, so the original text is always in `sources`.
@@ -81,4 +81,6 @@ To be written by Ivan.
 - Two words for one thing, such as "tap" and "faucet", are not joined. The open item points to the later entry.
 - Dates in headings outside English, Indonesian and Chinese depend on the model. That path has unit tests, but no live
   test yet.
-- The model may list a room that is only mentioned in passing. See [stage 2](docs/walkthrough/stage-2.md).
+- The model decides which rooms are affected and which are only mentioned. Code checks that an affected room is in the
+  log, not that the choice is right. See [stage 3](docs/walkthrough/stage-3.md).
+- The rate limit counts in memory, so it works for one instance.

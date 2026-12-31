@@ -23,14 +23,14 @@ Requirement IDs are defined in [prd.md](prd.md). UAT step numbers refer to [uat.
 | R9 | - | Empty feed | 13 | Empty feed |
 | R10 | Night window, 07:00 boundary, offsets | evt_0014 absent on 29 May | 3 | 29 May |
 | R11 | Relative date flag | 208 and 309 flagged | 8, 9 | 30 May |
-| R12 | Input validation | Malformed JSON, invalid date, timestamp, types | - | One per case |
-| R13 | - | Model error and invalid output return 502 (the timeout has a unit test); with empty prose the model is not called and events still return 200 | 11 | Model failure |
+| R12 | Configuration | Malformed JSON, missing fields, invalid date, timestamp, timezone, types, 413; slow input | - | One per case |
+| R13 | - | Timeout, API error, quota, rejected key and invalid output each return 502 with their own code; with empty prose the model is not called and events still return 200 | 11 | Model failure |
 | R14 | Small talk cannot hide a number or an emergency | Injection in an event and in the log changes no other item | 10 | 30 May |
 | R15 | Cache key; priority is a pure function | Same request twice gives the same result | 14 | - |
 | R16 | - | Browser e2e: choose, open source | 1, 5 | - |
 | R17 | - | Browser e2e: loading, error, retry | 11, 12 | - |
 | R18 | - | HTML returned verbatim; browser e2e shows it as text | 15 | - |
-| R19 | - | Logs have hotel, night, reason and no guest data | - | - |
+| R19 | - | Logs have request ID, hotel, night, counts, durations and reasons, and no guest data | - | - |
 | R20 | Reconciliation on invented rooms and dates | Invented small feed | - | - |
 | R21 | - | Post-deployment smoke test | 16 | Production run |
 | R22 | - | Manual check of the deliverables | - | - |
@@ -110,7 +110,7 @@ What was checked on 2026-12-31:
 - The documentation describes saved response examples but does not show their YAML syntax.
 - The source of `@usebruno/filestore` 0.15.0 writes them as an `examples` list in the request file, each
   with `request` and `response`. The body is stored as raw text, so malformed JSON should be storable.
-  This has not been tested yet. If it fails, malformed JSON becomes a separate request with a text body.
+  A request with malformed JSON runs in the CLI. Whether it also works as a saved example is not tested yet.
 - `@usebruno/cli` 4.4.0 reads examples from the request file. That it does not execute them still has to
   be confirmed by a run.
 
@@ -125,8 +125,8 @@ Each case is its own request with one saved example, because assertions differ p
 | Invalid morningDate | 400 | Normal local service |
 | Invalid timestamp | 400 | Normal local service |
 | Wrong field type | 400 | Normal local service |
-| Model failure | 502 | Local start command with a failing fake client |
-| Rate limit | 429 | Local start command with a low limit |
+| Model failure | 502 | `npm run start:fail` |
+| Rate limit | 429 | `npm run start:blocked` |
 
-The last two carry a tag, so the normal and production runs leave them out. Their descriptions say how
+The last two carry the tag `local-fault`. Normal and production runs leave them out with `--exclude-tags local-fault`. Their descriptions say how
 they were triggered. The service has no header or parameter that forces a failure.

@@ -117,13 +117,17 @@ evt_0026 sit out of sequence, so code must sort by timestamp and never trust arr
 - **Billing.** An open thread is `act` when an entry asks to settle it before the guest is billed further.
 - **Guest wellbeing.** An open incident is `pending` unless another rule makes it `act`, and the text says
   when no follow-up is recorded.
+- **Affected and mentioned rooms.** Only a room with the matter itself opens, joins or closes a thread. A room that is only
+  mentioned, such as the one a guest moved to, does not.
+- **Text length.** Item text has at most 250 characters: room and matter, action, key fact, then what makes it uncertain.
+  A deadline, a contradiction or an unclear date always stays in the text. Other details are in `flags` and `sources`.
 - **Silence is not resolution.** A thread stays open until an entry says it is resolved.
 
 ## Edge cases
 
 - Empty `events` and empty `proseText`: 200 with a warning and no items.
 - Empty `proseText`: the model is not called, so structured events still give a handover when Gemini is
-  down. With prose present, a model failure returns 502.
+  down. With prose present, a model failure returns 502 with a code for the kind of failure and `retry`: `now`, `later` or `no`.
 - History exists but the requested shift has no entries: carry open items over and warn.
 - Prose dated after the requested morning: excluded before the model is called.
 - Log headings: common date formats in English, Indonesian and Chinese are read by code, with or without `#` or bold.
@@ -135,7 +139,8 @@ evt_0026 sit out of sequence, so code must sort by timestamp and never trust arr
 - No date at all: do not guess and do not drop. The entries become items flagged "Undated", with a warning. Open ones
   are `still_open` and resolved ones `resolved_earlier`, because nothing shows that they are from tonight. They never
   close, reopen or join a dated thread.
-- Impossible dates such as 2026-02-30, and timestamps without an offset: 400.
+- Impossible dates such as 2026-02-30, years outside 2000 to 2099, and timestamps without an offset: 400. The error names
+  the field and does not repeat the value.
 - Duplicate event IDs: keep both entries under distinct source IDs and warn.
 - Unknown `status` text: treat as open and warn.
 - Body over the size limit: 413. Too many requests: 429, counted per real client IP. Only the

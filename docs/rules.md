@@ -23,6 +23,8 @@
 - Every line of the log ends up in a fact, in an item that points to the source, or in accepted small talk. Small talk may
   not hold a number or an emergency.
 - A date from the model counts only after code has verified its quote. Never guess a date.
+- Item text has at most 250 characters and only whole sentences. Never drop a deadline, a contradiction or an unclear date
+  to save space.
 - Ask the model not to store requests (`store: false`).
 
 ## Testing
