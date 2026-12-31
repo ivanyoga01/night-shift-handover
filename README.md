@@ -10,6 +10,24 @@ morning manager can act on. Items to act on come first, and every item points to
 - Gemini only extracts facts from the free text. Code checks each fact against its quote and decides dates, states and
   priorities. See [DECISIONS.md](DECISIONS.md).
 
+## Try it online
+
+Open https://handover.ivan-yoga.my.id. If that address does not answer, use https://night-shift-handover-rose.vercel.app, which is the
+same service.
+
+To call the API for the morning of 30 May 2026, download the sample request and send it. These two lines work in Windows PowerShell and
+the Windows command prompt:
+
+```powershell
+curl.exe -s -o handover-30-may.json https://raw.githubusercontent.com/ivanyoga01/night-shift-handover/main/examples/handover-30-may.json
+```
+
+```powershell
+curl.exe -X POST https://handover.ivan-yoga.my.id/handover -H "Content-Type: application/json" --data-binary "@handover-30-may.json"
+```
+
+On macOS and Linux write `curl` instead of `curl.exe`. For the other morning, use `handover-29-may.json`.
+
 ## Run it
 
 You need Node 22 or later.
@@ -28,13 +46,13 @@ Without a key:
 - `npm run dev:fake` uses a fake model that only knows the sample log.
 - Requests with an empty `proseText` never call the model.
 
+With the service running, send the morning of 30 May from the folder of the repository:
+
 ```sh
-curl -X POST http://localhost:3000/handover \
-  -H "Content-Type: application/json" \
-  -d '{"hotel":{"id":"demo","name":"Demo Hotel","timezone":"+08:00"},"events":[{"id":"e1","timestamp":"2026-05-29T23:30:00+08:00","type":"maintenance","room":"401","guest":null,"description":"Aircon not cooling.","status":"unresolved"}],"proseText":"","morningDate":"2026-05-30"}'
+curl -X POST http://localhost:3000/handover -H "Content-Type: application/json" --data-binary "@examples/handover-30-may.json"
 ```
 
-The full sample for 29 and 30 May 2026 is in the Bruno collection below.
+In Windows PowerShell write `curl.exe`, because `curl` is another command there.
 
 ### With Docker
 
@@ -118,8 +136,7 @@ Every error has a `code`, a `message`, `retry` (`now`, `later` or `no`) and a `r
 
 ## Deployment
 
-The service is prepared for Vercel, on the free Hobby plan. It is not deployed yet. The Docker image still works for
-other hosts.
+The service runs on Vercel, on the free Hobby plan, and every push to `main` is deployed. The Docker image still works for other hosts.
 
 - `GET /health` answers without calling Gemini and does not count towards the rate limit.
 - After a quiet time the first request is slower, because a new instance has to start. That adds a second or more.

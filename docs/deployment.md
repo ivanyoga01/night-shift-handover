@@ -1,6 +1,12 @@
 # Deployment on Vercel
 
-Checked on 2026-12-31 with the Vercel documentation and Vercel CLI 69.12.0. Not deployed yet.
+Checked on 2026-12-31 with the Vercel documentation and Vercel CLI 69.12.0.
+
+| | |
+| --- | --- |
+| Main URL | https://handover.ivan-yoga.my.id |
+| Backup, the same service | https://night-shift-handover-rose.vercel.app |
+| Deployed from | Every push to `main` |
 
 ## Project settings
 
@@ -34,9 +40,11 @@ Share the production domain. With the setting Standard Protection, the other dep
 - **Entry file.** Vercel uses the first file that imports Express, in the order `app`, `index`, `server`, `src/app`,
   `src/index`, `src/server`. Without a file in the root it would pick `src/app.ts`, which exports no finished app. So the root has
   [server.ts](../server.ts), which only Vercel uses. The build log confirms it: "Using server.ts".
-- **Page.** Files in `public` come from Vercel's CDN and never reach Express. `vercel.json` therefore repeats the
-  three security headers, and a test compares them with the headers from Express.
-- **Sample data.** The service reads it from `docs/assessment/data` at runtime. `includeFiles` in `vercel.json` adds it to the function.
+- **Page.** `app.js` and `style.css` come from Vercel's CDN and never reach Express. `vercel.json` therefore repeats the
+  three security headers, and a test compares them with the headers from Express. The address `/` is different: the
+  function is built as `index` and wins against `index.html`, so Express answers it and needs the file.
+- **Files read at runtime.** `includeFiles` in `vercel.json` adds `public/index.html` and the sample in `docs/assessment/data` to the
+  function. A test starts the service with only these files and requests `/` and the sample.
 - **Duration.** 60 seconds, set in `server.ts`, against a model timeout of 30 seconds. In `vercel.json` the same setting had no effect on the build output. If you raise `MODEL_TIMEOUT_MS`, keep it well below 60000.
 - **Memory.** The rate limit and the cache of read logs belong to one instance. Vercel can run several and stop idle ones.
 - **First request.** After a quiet time a new instance has to start first. Vercel says that this takes at least one second longer for
@@ -46,8 +54,10 @@ Share the production domain. With the setting Standard Protection, the other dep
 
 `vercel build` ran in a Linux container. It cannot create its links on Windows without extra rights. The built function was then
 started on its own, with only the files from the build: `/health`, both sample files, an empty feed, malformed JSON
-and an unknown path answered as expected. Not tested before the deployment: the CDN, the forwarded header and a real Gemini call from
-Vercel.
+and an unknown path answered as expected.
+
+That check left out `/`, and the first deployment answered it with 404. The cause was confirmed in the same local build, where `/` also
+gave 404. Now `/` is requested by a test, by the local build check and by the Bruno request "Page".
 
 ## Client IP
 
@@ -55,12 +65,14 @@ Vercel [overwrites](https://vercel.com/docs/headers/request-headers) `X-Forwarde
 then holds one address, so `TRUST_PROXY_HOPS` is `1`. If you ever put another proxy in front of Vercel, all clients would
 share the address of that proxy.
 
-To verify it after the deployment (these requests are rejected before any Gemini call):
+After the deployment the second AI session tested this from outside: forged addresses did not reset the rate limit.
+
+To repeat the check (these requests are rejected before any Gemini call):
 
 1. Send this three times within a minute, with another forged address each time:
 
    ```sh
-   curl -s -o /dev/null -D - -X POST https://YOUR-PROJECT.vercel.app/handover -H "X-Forwarded-For: 203.0.113.1" -H "Content-Type: application/json" -d "{}"
+   curl -s -o /dev/null -D - -X POST https://handover.ivan-yoga.my.id/handover -H "X-Forwarded-For: 203.0.113.1" -H "Content-Type: application/json" -d "{}"
    ```
 
    In the `RateLimit` response header, `remaining` must go down by one each time: 29, 28, 27. A jump back to 29 can also mean

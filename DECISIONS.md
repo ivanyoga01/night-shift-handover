@@ -11,7 +11,7 @@ That conversation also covered reading the brief. It is not included in [docs/ti
 
 Built so far: `POST /handover` with night windows, reconciliation, priorities and flags, and Gemini for the free-text
 log, input validation, structured logs and a rate limit. A browser view shows the
-result. The service is prepared for Vercel, but nothing is deployed yet. The planned scope and the skipped items are in
+result. The service runs on Vercel at https://handover.ivan-yoga.my.id. The planned scope and the skipped items are in
 [docs/prd.md](docs/prd.md).
 
 ## Reconciliation across nights

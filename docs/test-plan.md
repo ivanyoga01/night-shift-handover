@@ -119,6 +119,7 @@ for each. `tests/e2e/bruno-examples.test.ts` fails when an example no longer mat
 | Request | Status | Examples | How it is triggered |
 | --- | --- | --- | --- |
 | Health | 200 | 1 | Normal service |
+| Page | 200 | 1 | Normal service |
 | 29 May, 30 May | 200 | 1 each | Normal service, real Gemini |
 | Empty feed | 200 | 1 | Normal service |
 | Invalid morningDate | 400 | 4 | Normal service |
