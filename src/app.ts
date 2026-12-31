@@ -11,6 +11,8 @@ export const createApp = ({ model, config = readConfig({}) }: { model: ModelClie
   const app = express();
   app.disable('x-powered-by');
   app.set('trust proxy', config.trustProxyHops);
+  // First, so that frequent checks by the host are not logged or limited.
+  app.get('/health', (_req, res) => { res.json({ status: 'ok' }); });
   app.use(requestContext);
   // Before the body is read, so that rejected and oversized requests count too.
   app.use('/handover', limitRequests(config.rateLimit));

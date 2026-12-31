@@ -21,11 +21,14 @@ export const requestContext: RequestHandler = (req, res, next) => {
   res.setHeader('X-Request-Id', context.requestId);
 
   const path = req.originalUrl.split('?')[0]!;
+  const forwarded = req.headers['x-forwarded-for'];
   const line = () => ({
     requestId: context.requestId, method: req.method,
     // An unknown path can hold anything, so it is not logged.
     route: ROUTES.has(path) ? path : 'unmatched',
     status: res.statusCode, durationMs: elapsed(context.startedAt),
+    // Only the count. It shows how many proxies the host uses, which TRUST_PROXY_HOPS must match.
+    forwardedForCount: forwarded ? String(forwarded).split(',').length : 0,
   });
   res.on('finish', () => logger.info('request completed', line()));
   res.on('close', () => { if (!res.writableFinished) logger.warn('request aborted by the caller', line()); });
