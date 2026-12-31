@@ -1,71 +1,84 @@
-# Deployment on Render
+# Deployment on Vercel
 
-## Settings
+Checked on 2026-12-31 with the Vercel documentation and Vercel CLI 69.12.0. Not deployed yet.
+
+## Project settings
 
 | Setting | Value |
 | --- | --- |
-| Type | Web Service, from the GitHub repository |
-| Language | Docker |
-| Branch | main |
-| Dockerfile Path | `./Dockerfile` |
-| Docker Command | Empty |
-| Compute plan (earlier called instance type) | Free |
-| Health check path | `/health` |
+| Git repository | `ivanyoga01/night-shift-handover` |
+| Production branch | `main` |
+| Framework Preset | Express (also set in `vercel.json`) |
+| Root Directory | `./` |
+| Build, Output and Install Command | Leave the defaults, without an override |
+| Node.js Version | 22.x (also set by `engines` in `package.json`) |
+| Fluid compute | On, which is the default |
 
 | Variable | Value |
 | --- | --- |
-| `GEMINI_API_KEY` | Entered by Ivan in the dashboard only |
+| `GEMINI_API_KEY` | Entered by Ivan in the dashboard only, marked as sensitive |
 | `GEMINI_MODEL` | `gemini-3.5-flash-lite` |
 | `MODEL_TIMEOUT_MS` | `30000` |
 | `LOG_LEVEL` | `info` |
 | `RATE_LIMIT_WINDOW_MS` | `60000` |
 | `RATE_LIMIT_MAX` | `30` |
-| `TRUST_PROXY_HOPS` | `1` at first, then the number found below |
+| `TRUST_PROXY_HOPS` | `1` |
 
-Do not set `PORT`. Render sets it to 10000 unless told otherwise. Render also offers environment variables to the
-build as arguments. The Dockerfile declares none, so the key does not enter the image.
+Set them for Production before the first deployment, because the first deployment goes to production. Do not set `PORT`.
+A changed variable needs a new deployment.
 
-## Client IP behind the proxy
+Share the production domain. With the setting Standard Protection, the other deployment URLs ask for a Vercel login.
 
-Checked on 2026-12-31. The Render documentation that was read does not say which entry of `X-Forwarded-For` is the client, or how many
-proxies add one. There are two other sources, both on
-[one feedback thread](https://feedback.render.com/features/p/send-the-correct-xforwardedfor):
+## How it runs there
 
-- Render staff, 2021: the first entry is the real client.
-- A user who tested it, 2024: Render keeps a header that the client sends and only appends to it. The first entry can then
-  be forged.
+- **Entry file.** Vercel uses the first file that imports Express, in the order `app`, `index`, `server`, `src/app`,
+  `src/index`, `src/server`. Without a file in the root it would pick `src/app.ts`, which exports no finished app. So the root has
+  [server.ts](../server.ts), which only Vercel uses. The build log confirms it: "Using server.ts".
+- **Page.** Files in `public` come from Vercel's CDN and never reach Express. `vercel.json` therefore repeats the
+  three security headers, and a test compares them with the headers from Express.
+- **Sample data.** The service reads it from `docs/assessment/data` at runtime. `includeFiles` in `vercel.json` adds it to the function.
+- **Duration.** 60 seconds, set in `server.ts`, against a model timeout of 30 seconds. In `vercel.json` the same setting had no effect on the build output. If you raise `MODEL_TIMEOUT_MS`, keep it well below 60000.
+- **Memory.** The rate limit and the cache of read logs belong to one instance. Vercel can run several and stop idle ones.
+- **First request.** After a quiet time a new instance has to start first. Vercel says that this takes at least one second longer for
+  an archived function. We have not measured it.
 
-So the number is measured, not assumed. Start with `1`. If that is too low, clients share one limit, but nobody can
-forge an address. If the value is too high, a client can get a new limit with a forged header.
+## What was tested without an account
 
-### Measure and verify
+`vercel build` ran in a Linux container. It cannot create its links on Windows without extra rights. The built function was then
+started on its own, with only the files from the build: `/health`, both sample files, an empty feed, malformed JSON
+and an unknown path answered as expected. Not tested before the deployment: the CDN, the forwarded header and a real Gemini call from
+Vercel.
 
-These requests are rejected with 400 before any Gemini call. Use a network without its own proxy or VPN.
+## Client IP
 
-1. Send one normal request:
+Vercel [overwrites](https://vercel.com/docs/headers/request-headers) `X-Forwarded-For` and does not pass on what the client sent, to prevent forged addresses. The header
+then holds one address, so `TRUST_PROXY_HOPS` is `1`. If you ever put another proxy in front of Vercel, all clients would
+share the address of that proxy.
+
+To verify it after the deployment (these requests are rejected before any Gemini call):
+
+1. Send this three times within a minute, with another forged address each time:
 
    ```sh
-   curl -s -o /dev/null -D - -X POST https://YOUR-SERVICE/handover -H "Content-Type: application/json" -d "{}"
+   curl -s -o /dev/null -D - -X POST https://YOUR-PROJECT.vercel.app/handover -H "X-Forwarded-For: 203.0.113.1" -H "Content-Type: application/json" -d "{}"
    ```
 
-2. Find `request completed` in the Render logs. `forwardedForCount` is the number of addresses in the header. The caller
-   sent none, so the proxies added all of them. Set `TRUST_PROXY_HOPS` to that number and let Render redeploy.
-3. Send the request again, now with a different forged address each time:
+   In the `RateLimit` response header, `remaining` must go down by one each time: 29, 28, 27. A jump back to 29 can also mean
+   that another instance answered, so repeat the test before you conclude anything.
+2. Open the runtime logs in the Vercel dashboard. On the Hobby plan they are kept for one hour. In `request completed`, `forwardedForCount` must
+   be 1, although the request brought its own header. If it is 2, the forged address was kept: the setting `1` is still safe,
+   because it reads only the last entry.
+3. Send one request from another network, such as a phone without wifi. `remaining` must be 29.
 
-   ```sh
-   curl -s -o /dev/null -D - -X POST https://YOUR-SERVICE/handover -H "X-Forwarded-For: 203.0.113.1" -H "Content-Type: application/json" -d "{}"
-   ```
+## Other hosts
 
-   In the `RateLimit` response header, `remaining` must go down by one each time. If it stays at 29, the value is too high.
-4. Within the same minute, send one request from another network, such as a phone without wifi. `remaining` must be 29 there.
-   If it continues the count from step 3, the value is too low.
-
-Repeat this when Render changes its network, because the number is not documented.
+The [Dockerfile](../Dockerfile) still works for any host that runs containers. Measure `forwardedForCount` there without a header of your own
+and set `TRUST_PROXY_HOPS` to that number.
 
 ## Sources
 
-- [Web services](https://render.com/docs/web-services): the port and `0.0.0.0`
-- [Free plan](https://render.com/docs/free): stops after 15 minutes without traffic, starts in about a minute
-- [Deploys](https://render.com/docs/deploys): SIGTERM, then SIGKILL after 30 seconds by default
-- [Health checks](https://render.com/docs/health-checks): any 2xx or 3xx within 5 seconds
-- [Docker](https://render.com/docs/docker): environment variables as build arguments
+- [Express on Vercel](https://vercel.com/docs/frameworks/backend/express): entry files, `public`, first deployment
+- [Maximum duration](https://vercel.com/docs/functions/configuring-functions/duration): 300 seconds at most on Hobby
+- [Node.js versions](https://vercel.com/docs/functions/runtimes/node-js/node-js-versions): `engines` overrides the setting
+- [Runtimes](https://vercel.com/docs/functions/runtimes): archived functions
+- [Deployment protection](https://vercel.com/docs/deployment-protection)

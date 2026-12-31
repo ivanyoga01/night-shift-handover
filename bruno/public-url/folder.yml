@@ -8,7 +8,7 @@ docs:
   content: |-
     These requests work with the public URL and with a local service.
 
-    - The first request to the public URL can take about a minute, because the free plan stops idle services.
+    - The first request after a quiet time is slower, because a new instance has to start.
     - Only the two handover requests call Gemini. The others are answered without it.
-    - The public URL allows 30 requests per minute.
+    - The public URL allows 30 requests per minute for each running instance.
   type: text/markdown

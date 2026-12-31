@@ -11,7 +11,7 @@ That conversation also covered reading the brief. It is not included in [docs/ti
 
 Built so far: `POST /handover` with night windows, reconciliation, priorities and flags, and Gemini for the free-text
 log, input validation, structured logs and a rate limit. A browser view shows the
-result. The Docker image is ready, but nothing is deployed yet. The planned scope and the skipped items are in
+result. The service is prepared for Vercel, but nothing is deployed yet. The planned scope and the skipped items are in
 [docs/prd.md](docs/prd.md).
 
 ## Reconciliation across nights
@@ -43,6 +43,21 @@ translation or summary is right, so the original text is always in `sources`.
 
 Google's documentation says that content sent on the free tier may be used to improve Google products. That is
 acceptable for this invented sample. Real guest data needs a paid tier. Requests are sent with `store: false`.
+
+## Hosting
+
+The first plan was Render with Docker. Render asks for a payment card even on the free plan, and Ivan has none, so the service
+moved to Vercel's Hobby plan. The Docker image still works and keeps other hosts possible.
+
+What this costs: Vercel can run several instances and stops idle ones, while the rate limit and the cache are in memory.
+
+- A client can get more than 30 requests per minute when several instances answer. The limit slows down simple misuse. It is
+  no protection of the Gemini quota.
+- The same log can be read by Gemini again when another instance answers. The result can then be worded differently, and it
+  uses quota.
+
+A shared store would solve both. We left it out, because it adds a database to a service that needs none otherwise. It is
+the first thing to add before real use.
 
 ## Review with a second AI session
 
@@ -86,4 +101,4 @@ To be written by Ivan.
   log, not that the choice is right. See [stage 3](docs/walkthrough/stage-3.md).
 - The model can skip or misread a passage. A skipped line is shown as an item to read, but conclusions that depend on it
   are missing. See [stage 4](docs/walkthrough/stage-4.md).
-- The rate limit counts in memory, so it works for one instance.
+- The rate limit and the cache of read logs are in memory, so on Vercel they count per instance. See [Hosting](#hosting).

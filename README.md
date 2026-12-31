@@ -108,13 +108,13 @@ Every error has a `code`, a `message`, `retry` (`now`, `later` or `no`) and a `r
 
 ## Deployment
 
-The service is prepared for Render, on the free plan with the Docker runtime. It is not deployed yet.
+The service is prepared for Vercel, on the free Hobby plan. It is not deployed yet. The Docker image still works for
+other hosts.
 
 - `GET /health` answers without calling Gemini and does not count towards the rate limit.
-- On the free plan the service stops after 15 minutes without traffic. The first request after that can take about a
-  minute.
-- `TRUST_PROXY_HOPS` must match the number of proxies of the host. [docs/deployment.md](docs/deployment.md) explains how
-  to check it.
+- After a quiet time the first request is slower, because a new instance has to start. That adds a second or more.
+- The rate limit and the cache are in memory, so each running instance has its own.
+- [docs/deployment.md](docs/deployment.md) has the settings and explains how to check `TRUST_PROXY_HOPS`.
 
 ## Documents
 

@@ -32,7 +32,7 @@ Requirement IDs are defined in [prd.md](prd.md). UAT step numbers refer to [uat.
 | R18 | - | HTML and scripts are shown as text and do not run | 15 | - |
 | R19 | - | Logs have request ID, hotel, night, counts, durations and reasons, and no guest data | - | - |
 | R20 | Reconciliation on invented rooms and dates | Invented small feed | - | - |
-| R21 | - | Post-deployment smoke test | 16 | Production run |
+| R21 | - | Entry file, function time, sample files and security headers for Vercel; post-deployment smoke test | 16 | Production run |
 | R22 | - | Manual check of the deliverables | - | - |
 
 Extra Bruno case: rate limit (429). Its API e2e tests check that requests over the limit get 429, that two
