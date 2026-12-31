@@ -3,7 +3,7 @@ import {
   addDays, formatDate, formatInstant, localDate, localTime, nextWeekday, nightWindow, parseDayMonth,
 } from './night-window.js';
 import { decidePriority, type ActReason } from './priority.js';
-import { latest, threadRooms, threadState, type Thread } from './threads.js';
+import { latest, possibleResolutions, threadRooms, threadState, type Thread } from './threads.js';
 
 export interface Context {
   /** Every entry up to the requested morning. */
@@ -42,7 +42,7 @@ const NEEDS_LOCATION: ReadonlySet<Topic> = new Set<Topic>(['complaint', 'wifi', 
 const AMOUNT = /\b[A-Z]{3}\s?\d[\d,.]*\d|\b[A-Z]{3}\s?\d/g;
 
 const plural = (rooms: string[]) => (rooms.length > 1 ? 'rooms' : 'room');
-const night = (entry: Entry) => `night to ${formatDate(entry.morning)}`;
+const night = (entry: Entry) => (entry.undated ? 'undated log' : `night to ${formatDate(entry.morning)}`);
 const sentence = (text: string) => (/[.!?\]]$/.test(text.trim()) ? text.trim() : `${text.trim()}.`);
 const isBefore = (a: Entry, b: Entry) =>
   a.at !== null && b.at !== null ? a.at < b.at : a.morning < b.morning;
@@ -157,7 +157,10 @@ export const describeThread = (thread: Thread, ctx: Context): HandoverItem | nul
       passports.evidence.forEach((e) => evidence.add(e));
     }
 
-    const repair = scheduledDay(thread, ctx);
+    if ((['danger', 'trapped', 'ongoing_damage'] as const).some((s) => signals.has(s))) reasons.push('emergency');
+    if (signals.has('urgent_request')) reasons.push('urgent_request');
+
+    const repair = last.undated ? null : scheduledDay(thread, ctx);
     if (repair && repair <= ctx.morning) {
       reasons.push('due');
       flags.push(repair === ctx.morning
@@ -166,7 +169,7 @@ export const describeThread = (thread: Thread, ctx: Context): HandoverItem | nul
     }
 
     const planned = LEAVES_WITH_GUEST.has(topic) ? plannedCheckout(thread, ctx) : null;
-    const vague = thread.entries.findLast((e) => e.nextDayDeparture);
+    const vague = last.undated ? undefined : thread.entries.findLast((e) => e.nextDayDeparture);
     const candidates = vague ? nextDayCandidates(vague, ctx.timezone) : [];
     const departures = [...candidates, ...(planned ? [planned.date] : [])].sort();
     if (LEAVES_WITH_GUEST.has(topic) && departures[0] && departures[0] <= ctx.morning) reasons.push('due');
@@ -194,6 +197,7 @@ export const describeThread = (thread: Thread, ctx: Context): HandoverItem | nul
       if (planned?.date === ctx.morning) flags.push(`The recorded checkout is today, ${today}.`);
     }
 
+    if (last.undated && last.nextDayDeparture) flags.push('The guest was leaving the next day, but the log does not say which day that is.');
     if (thread.reopened) flags.push('An earlier entry calls this settled, but a later entry reopens it.');
     if (last.rawStatus && /for awareness/i.test(last.statement)) {
       flags.push(`The text says it is for awareness, but the status is ${last.rawStatus}.`);
@@ -208,7 +212,7 @@ export const describeThread = (thread: Thread, ctx: Context): HandoverItem | nul
         : 'No entry records the outcome.');
     }
     if (topic === 'incident') flags.push('No follow-up is recorded.');
-    if (state === 'still_open' && last.morning < ctx.morning) flags.push('No update was recorded on this shift.');
+    if (state === 'still_open' && !last.undated && last.morning < ctx.morning) flags.push('No update was recorded on this shift.');
   } else if (topic === 'parcel' && !/\b(collected|picked up|handed over)\b/i.test(last.statement)) {
     flags.push(`The status is ${last.rawStatus ?? 'resolved'}, but collection is not recorded.`);
   }
@@ -225,12 +229,20 @@ export const describeThread = (thread: Thread, ctx: Context): HandoverItem | nul
     else if (!last.statement.match(AMOUNT)) flags.push(`Amount in an earlier entry: ${amounts.join(', ')}.`);
   }
 
+  for (const later of possibleResolutions(thread, ctx.entries)) {
+    evidence.add(later);
+    flags.push(`A later entry in the same room may have resolved this (${night(later)}): "${later.statement.trim()}"`);
+  }
+  if (last.undated) flags.unshift('Undated: the log does not say which night this is from, so it may be older or from tonight.');
+  for (const note of new Set(thread.entries.map((e) => e.dateNote))) if (note) flags.push(note);
+
   const priority = decidePriority({
     open,
     lowImpact: signals.has('low_impact') || last.status === 'unconfirmed',
     reasons,
   });
   const action = priority === 'fyi' ? null
+    : reasons.includes('emergency') ? 'Check the current situation now and confirm that everyone is safe.'
     : signals.has('disputed') ? 'Investigate the dispute before confirming or reversing the charge.'
     : ACTION[topic] ?? 'Review and follow up.';
 
