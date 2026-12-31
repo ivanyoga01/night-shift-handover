@@ -22,6 +22,6 @@ export const readConfig = (env: NodeJS.ProcessEnv): Config => ({
   modelTimeoutMs: whole(env, 'MODEL_TIMEOUT_MS', 30_000, 1),
   rateLimit: {
     windowMs: whole(env, 'RATE_LIMIT_WINDOW_MS', 60_000, 1),
-    max: whole(env, 'RATE_LIMIT_MAX', 30, 0),
+    max: whole(env, 'RATE_LIMIT_MAX', 30, 1),
   },
 });

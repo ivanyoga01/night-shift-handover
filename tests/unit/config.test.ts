@@ -9,6 +9,9 @@ describe('configuration', () => {
     expect(() => readConfig({ [name]: 'secret-value' })).toThrow(new RegExp(name));
     expect(() => readConfig({ [name]: 'secret-value' })).not.toThrow(/secret-value/);
   });
+  it('refuses a limit of 0, because that would block every request', () => {
+    expect(() => readConfig({ RATE_LIMIT_MAX: '0' })).toThrow(/RATE_LIMIT_MAX/);
+  });
   it('does not accept "true" for the proxy, because that trusts every header', () => {
     expect(() => readConfig({ TRUST_PROXY_HOPS: 'true' })).toThrow();
   });

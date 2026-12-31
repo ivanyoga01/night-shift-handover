@@ -9,6 +9,7 @@ export const limitRequests = ({ windowMs, max }: AppConfig['rateLimit']) => rate
   standardHeaders: 'draft-7',
   legacyHeaders: false,
   // Without a proxy the header is ignored on purpose, so its presence is not a mistake to report.
-  validate: { xForwardedForHeader: false },
+  // A limit of 0 is only possible in the local start command that shows the 429 response.
+  validate: { xForwardedForHeader: false, limit: false },
   handler: (_req, _res, next) => next(new HttpError('Too many requests. Try again after the time in the Retry-After header.', 429, 'RATE_LIMITED', { retry: 'later' })),
 });
