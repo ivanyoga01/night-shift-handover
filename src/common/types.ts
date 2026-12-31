@@ -49,7 +49,10 @@ export interface ProseFact {
   quote: string;
   summary: string;
   topic: Topic;
-  rooms: string[];
+  /** Rooms with the matter itself. Only these open, join or close a thread. */
+  affectedRooms: string[];
+  /** Rooms the passage names for another reason, such as where the guest moved. */
+  mentionedRooms: string[];
   status: EntryStatus;
   /** The passage says the guest leaves "tomorrow" or similar, without a calendar date. */
   nextDayDeparture: boolean;

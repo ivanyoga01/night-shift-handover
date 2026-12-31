@@ -10,7 +10,8 @@ const factSchema = z.object({
   quote: z.string(),
   summary: z.string(),
   topic: z.enum(TOPICS),
-  rooms: z.array(z.string()),
+  affectedRooms: z.array(z.string()),
+  mentionedRooms: z.array(z.string()),
   status: z.enum(['open', 'resolved', 'unconfirmed']),
   nextDayDeparture: z.boolean(),
   signals: z.array(z.enum(SIGNALS)),
@@ -126,7 +127,7 @@ export const groundExtraction = (output: unknown, input: ProseSection[], request
     if (!section || !range) { rejected.push('quote_not_found'); continue; }
 
     const subheading = subheadingAbove(section.text, range.start);
-    const missingRoom = (r: Range) => fact.rooms.some((room) => !holdsRoom(section.text.slice(r.start, r.end), room));
+    const missingRoom = (r: Range) => fact.affectedRooms.some((room) => !holdsRoom(section.text.slice(r.start, r.end), room));
     if (missingRoom(range)) {
       const wider = subheading && { start: subheading.start, end: range.end };
       if (!wider || missingRoom(wider)) { rejected.push('room_not_in_quote'); continue; }
@@ -152,7 +153,7 @@ export const groundExtraction = (output: unknown, input: ProseSection[], request
         ...base(section), unread: false, sourceText,
         // A note may be addressed to this tool, so its content is never restated.
         statement: fact.topic === 'guest_message' ? 'A note was logged; its wording is in the source.' : fact.summary,
-        topic: fact.topic, rooms: fact.rooms, status: fact.status, nextDayDeparture: fact.nextDayDeparture,
+        topic: fact.topic, rooms: fact.affectedRooms, status: fact.status, nextDayDeparture: fact.nextDayDeparture,
         signals: [...new Set([...fact.signals, ...textSignals(sourceText)])],
       },
     });

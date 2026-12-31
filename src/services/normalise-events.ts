@@ -42,8 +42,11 @@ const classify = (event: HotelEvent): Topic => {
   return byText ?? 'other';
 };
 
+// "Guest moved to room 402" names a refuge, not the room with the problem.
+const ELSEWHERE = /\b(?:moved|relocated|transferred|staying|now|still)\s+(?:back\s+)?(?:to|in|into)\s+rooms?\s+\d{1,4}[A-Z]?/gi;
+
 export const roomsInText = (text: string): string[] => {
-  const lists = text.matchAll(/\brooms?\s+(\d{1,4}[A-Z]?(?:(?:\s*,\s*(?:and\s+)?|\s+and\s+|\s*&\s*)\d{1,4}[A-Z]?\b)*)/gi);
+  const lists = text.replace(ELSEWHERE, ' ').matchAll(/\brooms?\s+(\d{1,4}[A-Z]?(?:(?:\s*,\s*(?:and\s+)?|\s+and\s+|\s*&\s*)\d{1,4}[A-Z]?\b)*)/gi);
   return [...new Set([...lists].flatMap((m) => m[1]!.match(/\d{1,4}[A-Z]?/gi) ?? []))];
 };
 
