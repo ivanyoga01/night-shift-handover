@@ -1,4 +1,7 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { spawn } from 'node:child_process';
+import { cpSync, existsSync, globSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
 import type { Express } from 'express';
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
@@ -19,11 +22,41 @@ describe('Vercel', () => {
     expect((await request(app).get('/sample/events.json')).status).toBe(200);
   });
 
-  it('gives the function more time than the model gets, and the sample files it reads', async () => {
+  it('gives the function more time than the model gets', async () => {
     const { config } = await import('../../server.js') as { config: { maxDuration: number } };
     expect(config.maxDuration * 1000).toBeGreaterThan(readConfig({}).modelTimeoutMs + 10_000);
-    expect(settings.functions['server.ts'].includeFiles).toBe('docs/assessment/data/**');
   });
+
+  it('answers the page and the sample with only the files that Vercel puts into the function', async () => {
+    // On Vercel the function owns "/" and wins against public/index.html, so it must have that file itself.
+    const folder = mkdtempSync(join(tmpdir(), 'vercel-function-'));
+    const files = globSync(settings.functions['server.ts'].includeFiles, { withFileTypes: true }).filter((f) => f.isFile()).map((f) => join(f.parentPath, f.name));
+    for (const path of ['server.ts', 'src', 'package.json', 'tsconfig.json', ...files]) cpSync(path, join(folder, path), { recursive: true });
+    symlinkSync(resolve('node_modules'), join(folder, 'node_modules'), 'junction');
+    writeFileSync(join(folder, 'run.ts'), "import app from './server.js';\nconst s = app.listen(0, '127.0.0.1', () => { console.log(`port ${(s.address() as { port: number }).port}`); });\n");
+    const child = spawn(process.execPath, ['--import', 'tsx', 'run.ts'], { cwd: folder, stdio: ['ignore', 'pipe', 'inherit'] });
+    try {
+      const port = await new Promise<string>((found, reject) => {
+        child.stdout.on('data', (data) => { const port = /port (\d+)/.exec(String(data))?.[1]; if (port) found(port); });
+        child.once('exit', () => { reject(new Error('the function did not start')); });
+      });
+      const get = (path: string) => fetch(`http://127.0.0.1:${port}${path}`);
+      const root = await get('/');
+      expect(root.status).toBe(200);
+      expect(root.headers.get('content-type')).toMatch(/text\/html/);
+      expect(await root.text()).toBe(readFileSync('public/index.html', 'utf8'));
+      for (const { key, value } of settings.headers[0].headers) expect(root.headers.get(key)).toBe(value);
+      for (const path of ['/sample/events.json', '/sample/night-logs.md']) expect((await get(path)).status, path).toBe(200);
+      expect((await get('/docs/assessment/BRIEF.md')).status).toBe(404);
+    } finally {
+      const stopped = new Promise((done) => { child.once('exit', done); });
+      child.kill();
+      await stopped;
+      // The link first, so that nothing can follow it into the real folder.
+      rmSync(join(folder, 'node_modules'));
+      rmSync(folder, { recursive: true, force: true });
+    }
+  }, 20_000);
 
   it('sends the same security headers for files that never reach Express', async () => {
     const { default: app } = await import('../../server.js') as { default: Express };
