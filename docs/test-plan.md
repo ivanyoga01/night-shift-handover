@@ -17,14 +17,14 @@ Requirement IDs are defined in [prd.md](prd.md). UAT step numbers refer to [uat.
 | R3 | Reconciliation | State per thread, both mornings | 3, 4, 7 | 29 May, 30 May |
 | R4 | Priority | Priority per thread, both mornings | 2 | 29 May, 30 May |
 | R5 | Grounding check, invented quote rejected | Invented quote never in response | 5 | - |
-| R6 | Flags for D1, D3, D9, D11 | Flags present, both mornings | 8, 9 | 29 May, 30 May |
+| R6 | Flags for D1, D3, D9, D11, D12 | Flags present, both mornings | 8, 9, 17, 18 | 29 May, 30 May |
 | R7 | - | Exact top-level fields, no envelope | - | All 200 cases |
 | R8 | Refs resolve to sources | Every ref resolves; text equals the input | 5 | 29 May, 30 May |
 | R9 | - | Empty feed | 13 | Empty feed |
 | R10 | Night window, 07:00 boundary, offsets | evt_0014 absent on 29 May | 3 | 29 May |
 | R11 | Relative date flag | 208 and 309 flagged | 8, 9 | 30 May |
 | R12 | Input validation | Malformed JSON, invalid date, timestamp, types | - | One per case |
-| R13 | - | Model error and timeout return 502 | 11 | Model failure |
+| R13 | - | Model error and timeout return 502; with empty prose the model is not called and events still return 200 | 11 | Model failure |
 | R14 | - | Injection changes no other item | 10 | 30 May |
 | R15 | Cache key; priority is a pure function | Same request twice gives the same result | 14 | - |
 | R16 | - | Browser e2e: choose, open source | 1, 5 | - |
@@ -35,7 +35,9 @@ Requirement IDs are defined in [prd.md](prd.md). UAT step numbers refer to [uat.
 | R21 | - | Post-deployment smoke test | 16 | Production run |
 | R22 | - | Manual check of the deliverables | - | - |
 
-Extra Bruno case: rate limit (429), from the API e2e test for the limit.
+Extra Bruno case: rate limit (429). Its API e2e tests check that requests over the limit get 429, that two
+clients behind the known proxy have separate limits, and that a forged forwarded header does not give a
+client a new limit.
 
 ## Expected result: morning of 29 May 2026
 
@@ -44,15 +46,15 @@ Window: after 28 May 07:00, up to 29 May 07:00, +08:00.
 | Thread | State | Priority | Evidence | Must say or flag |
 | --- | --- | --- | --- | --- |
 | 208 safe | still_open | act | prose 208 | Passport and cash inside; departure date ambiguous; no outcome recorded |
-| Passports 204, 207, 210, 211 | still_open | act | evt_0003, evt_0009 | Not submitted; no 48-hour deadline mentioned |
+| Passports 204, 207, 210, 211 | still_open | act | evt_0003, evt_0009, prose 210 | Not submitted; unclear whose passport is pending in 210; no 48-hour deadline mentioned |
 | 312 no-show charge | still_open | act | evt_0010, prose 312, evt_0012 | Charged, now disputed, not verified |
 | 220 refund and invoice | new_tonight | act | evt_0017 | Leaving 05:30; outcome not recorded |
 | 309 deposit | still_open | pending | evt_0007, prose 309 | SGD 100 not collected |
 | 309 OTA name check | still_open | pending | evt_0006 | No outcome recorded |
-| 205 occupancy | still_open | pending | evt_0024, prose 205 | Records contradict each other |
+| 205 occupancy | still_open | act | evt_0024, prose 205 | Records contradict each other; staff ask to reconcile before billing continues |
 | 112 aircon | still_open | pending | evt_0002, prose 112 | Out of order, part on order |
 | Breakfast complaint | new_tonight | pending | evt_0015 | Room and guest missing |
-| 301 guest unwell | new_tonight | pending | evt_0016 | Declined ambulance; status and text disagree |
+| 301 guest unwell | new_tonight | pending | evt_0016 | Declined ambulance; status and text disagree; no follow-up recorded |
 | 215 corridor leak | newly_resolved | fyi | evt_0008, prose 215, evt_0013 | Leak stopped |
 | Wifi complaint | still_open | fyi | prose wifi | Room unknown; fix only assumed |
 | Coffee machine | still_open | fyi | prose coffee | - |
@@ -65,7 +67,7 @@ Window: after 29 May 07:00, up to 30 May 07:00, +08:00.
 
 | Thread | State | Priority | Evidence | Must say or flag |
 | --- | --- | --- | --- | --- |
-| Passports 204, 207, 210, 211 | still_open | act | evt_0001, evt_0003, evt_0009, evt_0019 | Scanner back; 48-hour deadline; 204 is past it; others cannot be calculated |
+| Passports 204, 207, 210, 211 | still_open | act | evt_0001, evt_0003, evt_0009, evt_0019, prose 210 | Scanner back; all four past the 48-hour deadline; 207, 210 and 211 have no recorded check-in time, so theirs is the latest possible deadline, 29 May 02:05; unclear whose passport is pending in 210 |
 | 208 safe | still_open | act | prose 208 | As on 29 May |
 | 309 deposit | still_open | act | evt_0007, prose 309, evt_0014, evt_0006 | Tell finance before checkout; departure 30 or 31 May is ambiguous |
 | 205 occupancy | still_open | act | evt_0024, prose 205 | Checkout due today; records contradict each other |
@@ -76,7 +78,7 @@ Window: after 29 May 07:00, up to 30 May 07:00, +08:00.
 | 214 guest note | new_tonight | pending | evt_0026 | Note needs review; no credit is approved |
 | 309 OTA name check | still_open | pending | evt_0006 | No outcome recorded |
 | Breakfast complaint | still_open | pending | evt_0015 | As on 29 May |
-| 301 guest unwell | still_open | pending | evt_0016 | No update recorded |
+| 301 guest unwell | still_open | pending | evt_0016 | No follow-up recorded |
 | 230 deposit waived | new_tonight | fyi | evt_0025 | Do not charge a deposit |
 | 117 parcel | new_tonight | fyi | evt_0022 | Collection not recorded |
 | 108 check-in | new_tonight | fyi | evt_0020 | - |
