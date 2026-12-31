@@ -100,4 +100,13 @@ describe('unusual but valid requests', () => {
     expect(res.status).toBe(200);
     expect(res.body.warnings.length).toBeLessThan(5);
   });
+
+  it.each(['passport ', 'locked in ', 'water ', 'nobody ', 'guest ', 'lift ', 'pouring ', 'room 1, '])('is not slowed down by a long text of %j', async (word) => {
+    const long = word.repeat(Math.ceil(200_000 / word.length));
+    const app = createApp({ model: new FakeModel({ facts: [], dates: [], chatter: [] }) });
+    const startedAt = performance.now();
+    const res = await post(body({ events: [event({ type: 'note', room: null, description: long })], proseText: `## Night of 2 Feb\n${long}` }), app);
+    expect(res.status).toBe(200);
+    expect(performance.now() - startedAt).toBeLessThan(2_000);
+  }, 60_000);
 });

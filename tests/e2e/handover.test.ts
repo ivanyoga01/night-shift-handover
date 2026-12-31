@@ -178,4 +178,16 @@ describe('POST /handover, other cases', () => {
     expect(items.find((i) => i.refs.includes('a1'))).toMatchObject({ state: 'newly_resolved', rooms: ['112'] });
     expect(items.find((i) => i.refs.includes('a2'))).toMatchObject({ state: 'new_tonight', rooms: ['115'] });
   });
+
+  it('points to a later fix when the log only mentions the room, without joining or closing the thread', async () => {
+    const res = await request(createApp({ model: new FakeModel({
+      facts: [fact('Leak in the corridor near 215.', { mentionedRooms: ['215'], topic: 'leak', summary: 'Leak in the corridor near 215.' })], dates: [], chatter: [],
+    }) })).post('/handover').send({
+      hotel, morningDate: '2027-02-04', proseText: '## Night of 2 Feb\n- Leak in the corridor near 215.',
+      events: [{ id: 'a1', timestamp: '2027-02-03T23:30:00+07:00', type: 'facilities', room: '215', guest: null, description: 'Leak stopped.', status: 'resolved' }],
+    });
+    const open = res.body.items.find((i: HandoverItem) => i.state === 'still_open');
+    expect(open.refs).toContain('a1');
+    expect(open.text).toMatch(/may have resolved/i);
+  });
 });

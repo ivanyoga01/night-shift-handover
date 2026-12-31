@@ -102,6 +102,8 @@ describe('logs', () => {
     await send(gemini(async () => { throw apiError(500); }));
     await request(createApp({ model: new FakeModel() })).post('/handover').send({ ...payload, events: payload.events.map((e) => ({ ...e, room: 1 })) });
     await request(createApp({ model: new FakeModel() })).post('/handover').set('Content-Type', 'application/json').send('{"guest":"Hannah Lim"');
+    // For this body the JSON parser repeats the text in its own error message.
+    await request(createApp({ model: new FakeModel() })).post('/handover').set('Content-Type', 'application/json').send('Hannah Lim left');
     await request(createApp({ model: new FakeModel() })).get('/rooms/Hannah%20Lim?key=KEY-abc123').set('Authorization', 'KEY-abc123');
 
     const output = logs.lines.join('\n');
