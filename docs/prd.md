@@ -68,8 +68,8 @@ evt_0026 sit out of sequence, so code must sort by timestamp and never trust arr
 | --- | --- | --- | --- |
 | D9 | Room 208 safe holds the guest's passport and cash. "Tomorrow morning" was written during the 27 to 28 May shift with no time, so it may mean 28 or 29 May. No later entry says the safe was opened. | N: 27 | Act on both mornings. Flag the date and the missing outcome |
 | D10 | The 48-hour passport deadline appears only in evt_0019, at 30 May 00:25. | E: evt_0019 | The 29 May handover must not mention the deadline |
-| D11 | Room 204 checked in on 25 May 23:14, so 48 hours ended on 27 May 23:14. Check-in times for 207, 210 and 211 are not recorded. | E: evt_0001, evt_0003, evt_0009, evt_0019 | On 30 May say 204 is past the deadline, and that the other three cannot be calculated |
-| D12 | Room 210 had occupants on 26 May, an unscanned passport on 27 May and a new late check-in on 28 May. It is unclear whose passport is in the backlog and whether the later guest was scanned. | E: evt_0004, evt_0009; N: 11 | Flag. Room number alone must not identify a guest |
+| D11 | Room 204 checked in on 25 May 23:14, so 48 hours ended on 27 May 23:14. Check-in times for 207, 210 and 211 are not recorded, but evt_0009 already lists their passports on 27 May 02:05, so their deadline passed no later than 29 May 02:05. | E: evt_0001, evt_0003, evt_0009, evt_0019 | On 30 May all four are overdue. Say that the check-in times of the other three are not recorded and that their deadline is the latest possible one, not an exact one |
+| D12 | Room 210 had occupants on 26 May, an unscanned passport on 27 May and a new late check-in on 28 May. It is unclear whose passport is in the backlog and whether the later guest was scanned. | E: evt_0004, evt_0009; N: 11 | Flag on both mornings and cite the later check-in. Room number alone must not identify a guest. The passport is overdue on 30 May either way: 48 hours after about 01:00 on 28 May is also before the handover |
 | D13 | Room 220 was leaving at 05:30, before the handover. No entry records the refund or the invoice. | E: evt_0017 | Act, flag the missing outcome |
 | D14 | Room 226 damage fee of SGD 500 is only proposed. There are no photos and no manager approval. | E: evt_0023 | Pending decision. Never word it as approved or charged |
 | D15 | Room 309 OTA name check was handed to the morning team on 27 May. No outcome is recorded. | E: evt_0006 | Separate open thread from the deposit |
@@ -102,21 +102,30 @@ evt_0026 sit out of sequence, so code must sort by timestamp and never trust arr
   tonight. A thread resolved in the window after starting earlier is `newly_resolved`. One that
   started in the window is `new_tonight`. One resolved in the previous shift is `resolved_earlier`;
   older resolved threads and earlier routine entries are left out.
-- **Priority.** Decided by code. `act`: due or overdue this morning, a guest is blocked, or money is
-  disputed or owed to someone leaving. `pending`: open with no deadline this morning. `fyi`: resolved
+- **Priority.** Decided by code. `act`: due or overdue this morning, a guest is blocked, money is
+  disputed or owed to someone leaving, or billing continues on a record in doubt. `pending`: open with no deadline this morning. `fyi`: resolved
   or for awareness. An item never drops in priority only because nobody acted on it.
+- **Deadlines.** A deadline rule applies only when an entry inside the visible history states it. It counts
+  from the recorded check-in. Without one, it counts from the first entry that lists the case, and the
+  text calls the result the latest possible deadline.
+- **Billing.** An open thread is `act` when an entry asks to settle it before the guest is billed further.
+- **Guest wellbeing.** An open incident is `pending` unless another rule makes it `act`, and the text says
+  when no follow-up is recorded.
 - **Silence is not resolution.** A thread stays open until an entry says it is resolved.
 
 ## Edge cases
 
 - Empty `events` and empty `proseText`: 200 with a warning and no items.
+- Empty `proseText`: the model is not called, so structured events still give a handover when Gemini is
+  down. With prose present, a model failure returns 502.
 - History exists but the requested shift has no entries: carry open items over and warn.
 - Prose dated after the requested morning: excluded before the model is called.
 - Prose heading that cannot be dated: do not guess; warn.
 - Impossible dates such as 2026-02-30, and timestamps without an offset: 400.
 - Duplicate event IDs: keep both entries under distinct source IDs and warn.
 - Unknown `status` text: treat as open and warn.
-- Body over the size limit: 413. Too many requests: 429.
+- Body over the size limit: 413. Too many requests: 429, counted per real client IP. Only the
+  known deployment proxy is trusted, so a client cannot choose its own IP with a forwarded header.
 - A model quote that is not in the source: reject the fact, warn, and show the uncovered log text.
 - HTML in source text: returned verbatim in JSON, shown as plain text in the browser.
 
