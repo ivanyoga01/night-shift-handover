@@ -131,7 +131,7 @@ const passportNotes = (thread: Thread, ctx: Context) => {
     const short = [...exact.map(([room, at]) => `${at} for ${room}`), ...limits.map(([list, at]) => `${at} at the latest for ${list.join(', ')}`)];
     notes.push({
       flag: `${status}. The ${hours}-hour deadline: ${parts.join('; ')}.`,
-      brief: `${lead} ${short.join(', ')}${unknown.length > 0 ? ` (check-in ${many ? 'times' : 'time'} not recorded)` : ''}.`,
+      brief: `${lead} ${short.join('; ')}${unknown.length > 0 ? ` (check-in ${many ? 'times' : 'time'} not recorded)` : ''}.`,
     });
     if (unknown.length > 0) {
       notes.push({ flag: `The check-in ${many ? 'times' : 'time'} for ${plural(unknown)} ${unknown.join(', ')} ${many ? 'are' : 'is'} not recorded, so this is the latest possible deadline, not an exact one.` });

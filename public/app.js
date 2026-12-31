@@ -78,15 +78,17 @@
       const [act, pending, fyi] = [of('act'), of('pending'), of('fyi')];
       const none = (text) => el('p', { text });
       result.append(el('section', { className: 'act' }, el('h2', { text: `Act now (${act.length})` }),
-        ...(act.length > 0 ? showByState(act, sources) : [none('Nothing needs action this morning.')])));
+        ...(act.length > 0 ? showByState(act, sources) : [none('No item is marked for action.')])));
       result.append(el('section', { className: 'compact' }, el('h2', { text: `Pending (${pending.length})` }),
-        ...(pending.length > 0 ? showByState(pending, sources) : [none('Nothing is pending.')])));
+        ...(pending.length > 0 ? showByState(pending, sources) : [none('No item is pending.')])));
       if (fyi.length > 0) {
         result.append(el('details', { className: 'fyi compact' },
           el('summary', {}, el('h2', { text: `For your information (${fyi.length})` })), ...showByState(fyi, sources)));
       }
     }
     title.focus();
+    // On a phone the form would otherwise fill half of the screen.
+    title.scrollIntoView?.({ block: 'start' });
   };
 
   const RETRY = {

@@ -212,7 +212,7 @@ describe('reconciliation on an invented feed', () => {
   });
 
   it('writes the night of an older fact with both dates, also across months', async () => {
-    const events = [ev('2027-01-31T23:30:00+07:00', 'maintenance', '401', 'Aircon not cooling.', 'unresolved')];
+    const events = [ev('2027-01-31T23:30', 'maintenance', '401', 'Aircon not cooling.', 'unresolved')];
     expect((await run(events, '2027-02-02')).items[0]!.text).toContain('(31 Jan–1 Feb)');
     expect((await run([ev(DAY1, 'maintenance', '401', 'Aircon not cooling.', 'unresolved')], '2027-02-03')).items[0]!.text).toContain('(1–2 Feb)');
   });
