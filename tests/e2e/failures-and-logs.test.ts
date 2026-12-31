@@ -39,6 +39,27 @@ describe('model failures', () => {
     expect(logs.lines.join()).not.toMatch(/KEY-abc123|door ajar/);
   });
 
+  it('hides one short failure of the model from the user and logs both attempts', async () => {
+    let calls = 0;
+    const model = new GeminiClient({ model: 'test-model', timeoutMs: 1000, retryDelayMs: 5, create: async () => {
+      calls += 1;
+      if (calls === 1) throw apiError(503);
+      return { status: 'completed', output_text: '{"facts":[],"dates":[],"chatter":[]}' };
+    } });
+    const app = createApp({ model });
+    expect((await send(app)).status).toBe(200);
+    expect((await send(app)).status).toBe(200);
+    // The second request is answered from memory.
+    expect(logs.entries().filter((l) => l.message === 'handover generated').map((l) => l.modelAttempts)).toEqual([2, 0]);
+    expect(logs.lines.join()).not.toMatch(/KEY-abc123|door ajar/);
+  });
+
+  it.each([[503, 2], [429, 1]])('logs the attempts of a request that failed with %i', async (status, modelAttempts) => {
+    const model = new GeminiClient({ model: 'test-model', timeoutMs: 1000, retryDelayMs: 5, create: async () => { throw apiError(status); } });
+    expect((await send(createApp({ model }))).status).toBe(502);
+    expect(logs.entries().find((l) => l.message === 'request failed')).toMatchObject({ modelAttempts, upstreamStatus: status });
+  });
+
   it('calls the model again after invalid output instead of remembering it', async () => {
     let calls = 0;
     const app = gemini(async () => { calls += 1; return { status: 'completed', output_text: calls === 1 ? '{"items":[]}' : '{"facts":[],"dates":[],"chatter":[]}' }; });

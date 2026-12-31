@@ -67,6 +67,44 @@ describe('page', () => {
     for (const heading of headings) expect(heading).toMatch(/^\d+(, \d+)*: \S+ \S+/);
   });
 
+  it('names what was resolved tonight in one line above the act items', async () => {
+    await open();
+    setMorning('2026-05-29');
+    await page.submit();
+    await page.settled();
+    const line = page.document.querySelector('.resolved')!;
+    expect(line.textContent).toBe('Resolved tonight: 215, leak');
+    expect(line.compareDocumentPosition(page.document.querySelector('.act')!) & 4).toBe(4);
+    // The item itself stays where it was.
+    expect(page.document.querySelector('details.fyi')!.textContent).toMatch(/215, leak/);
+  });
+
+  it('leaves the line out when nothing was resolved tonight', async () => {
+    await open();
+    setMorning('2026-05-30');
+    await page.submit();
+    await page.settled();
+    expect(page.document.querySelector('.resolved')).toBeNull();
+    expect(page.document.querySelector('.act')).not.toBeNull();
+  });
+
+  it('names several resolved matters', async () => {
+    await open();
+    const event = (id: string, timestamp: string, room: string | null, description: string, status: string) => ({ id, timestamp, type: 'maintenance', room, guest: null, description, status });
+    page.paste({
+      hotel: { id: 'x', name: 'x', timezone: '+07:00' }, morningDate: '2027-02-04', proseText: '',
+      events: [
+        event('a1', '2027-02-02T23:30:00+07:00', '410', 'Aircon not cooling.', 'unresolved'),
+        event('b1', '2027-02-02T23:40:00+07:00', '502', 'Water leak in the bathroom.', 'unresolved'),
+        event('a2', '2027-02-03T23:30:00+07:00', '410', 'Aircon repaired and cooling again.', 'resolved'),
+        event('b2', '2027-02-03T23:40:00+07:00', '502', 'Leak in the bathroom fixed.', 'resolved'),
+      ],
+    });
+    await page.submit();
+    await page.settled();
+    expect(text('.resolved')).toBe('Resolved tonight: 410, aircon; 502, leak');
+  });
+
   it('opens the original text of an item with its ID, also in Chinese', async () => {
     await open();
     await page.submit();
@@ -126,7 +164,7 @@ describe('page', () => {
     await open(new DownModel());
     await page.submit();
     expect(page.document.querySelector('main')!.getAttribute('aria-busy')).toBe('true');
-    expect(text('[role="status"]')).toMatch(/first request.*minute/i);
+    expect(text('[role="status"]')).toMatch(/first request.*longer/i);
     await page.settled();
     expect(text('[role="alert"]')).toMatch(/could not be read/);
     expect(text('[role="alert"]')).toMatch(/Request ID: [0-9a-f-]{36}/);
