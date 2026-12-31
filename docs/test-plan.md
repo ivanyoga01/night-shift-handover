@@ -1,0 +1,119 @@
+# Test plan
+
+Automated tests never call the real Gemini API. They use a fake model client. `npm run check:live` is
+the only command that uses the real API, and it is not part of `npm test`.
+
+Expected results come from reading the source data by hand. The tables below were written before any
+application code existed.
+
+## Requirement map
+
+Requirement IDs are defined in [prd.md](prd.md). UAT step numbers refer to [uat.md](uat.md).
+
+| ID | Unit test | API e2e test | UAT | Bruno example |
+| --- | --- | --- | --- | --- |
+| R1 | Input validation | 29 May, 30 May | 1 | 29 May, 30 May |
+| R2 | Prose splitting and dating | 30 May uses both formats | 5, 6 | 29 May, 30 May |
+| R3 | Reconciliation | State per thread, both mornings | 3, 4, 7 | 29 May, 30 May |
+| R4 | Priority | Priority per thread, both mornings | 2 | 29 May, 30 May |
+| R5 | Grounding check, invented quote rejected | Invented quote never in response | 5 | - |
+| R6 | Flags for D1, D3, D9, D11 | Flags present, both mornings | 8, 9 | 29 May, 30 May |
+| R7 | - | Exact top-level fields, no envelope | - | All 200 cases |
+| R8 | Refs resolve to sources | Every ref resolves; text equals the input | 5 | 29 May, 30 May |
+| R9 | - | Empty feed | 13 | Empty feed |
+| R10 | Night window, 07:00 boundary, offsets | evt_0014 absent on 29 May | 3 | 29 May |
+| R11 | Relative date flag | 208 and 309 flagged | 8, 9 | 30 May |
+| R12 | Input validation | Malformed JSON, invalid date, timestamp, types | - | One per case |
+| R13 | - | Model error and timeout return 502 | 11 | Model failure |
+| R14 | - | Injection changes no other item | 10 | 30 May |
+| R15 | Cache key; priority is a pure function | Same request twice gives the same result | 14 | - |
+| R16 | - | Browser e2e: choose, open source | 1, 5 | - |
+| R17 | - | Browser e2e: loading, error, retry | 11, 12 | - |
+| R18 | - | HTML returned verbatim; browser e2e shows it as text | 15 | - |
+| R19 | - | Logs have hotel, night, reason and no guest data | - | - |
+| R20 | Reconciliation on invented rooms and dates | Invented small feed | - | - |
+| R21 | - | Post-deployment smoke test | 16 | Production run |
+| R22 | - | Manual check of the deliverables | - | - |
+
+Extra Bruno case: rate limit (429), from the API e2e test for the limit.
+
+## Expected result: morning of 29 May 2026
+
+Window: after 28 May 07:00, up to 29 May 07:00, +08:00.
+
+| Thread | State | Priority | Evidence | Must say or flag |
+| --- | --- | --- | --- | --- |
+| 208 safe | still_open | act | prose 208 | Passport and cash inside; departure date ambiguous; no outcome recorded |
+| Passports 204, 207, 210, 211 | still_open | act | evt_0003, evt_0009 | Not submitted; no 48-hour deadline mentioned |
+| 312 no-show charge | still_open | act | evt_0010, prose 312, evt_0012 | Charged, now disputed, not verified |
+| 220 refund and invoice | new_tonight | act | evt_0017 | Leaving 05:30; outcome not recorded |
+| 309 deposit | still_open | pending | evt_0007, prose 309 | SGD 100 not collected |
+| 309 OTA name check | still_open | pending | evt_0006 | No outcome recorded |
+| 205 occupancy | still_open | pending | evt_0024, prose 205 | Records contradict each other |
+| 112 aircon | still_open | pending | evt_0002, prose 112 | Out of order, part on order |
+| Breakfast complaint | new_tonight | pending | evt_0015 | Room and guest missing |
+| 301 guest unwell | new_tonight | pending | evt_0016 | Declined ambulance; status and text disagree |
+| 215 corridor leak | newly_resolved | fyi | evt_0008, prose 215, evt_0013 | Leak stopped |
+| Wifi complaint | still_open | fyi | prose wifi | Room unknown; fix only assumed |
+| Coffee machine | still_open | fyi | prose coffee | - |
+
+Must not appear: evt_0014, and evt_0018 to evt_0026 except evt_0024.
+
+## Expected result: morning of 30 May 2026
+
+Window: after 29 May 07:00, up to 30 May 07:00, +08:00.
+
+| Thread | State | Priority | Evidence | Must say or flag |
+| --- | --- | --- | --- | --- |
+| Passports 204, 207, 210, 211 | still_open | act | evt_0001, evt_0003, evt_0009, evt_0019 | Scanner back; 48-hour deadline; 204 is past it; others cannot be calculated |
+| 208 safe | still_open | act | prose 208 | As on 29 May |
+| 309 deposit | still_open | act | evt_0007, prose 309, evt_0014, evt_0006 | Tell finance before checkout; departure 30 or 31 May is ambiguous |
+| 205 occupancy | still_open | act | evt_0024, prose 205 | Checkout due today; records contradict each other |
+| 112 aircon | still_open | act | evt_0002, prose 112, evt_0018 | Part arrived; vendor due this morning |
+| 312 no-show charge | still_open | act | evt_0010, prose 312, evt_0012 | No update tonight |
+| 220 refund and invoice | still_open | act | evt_0017 | Outcome not recorded |
+| 226 damage fee | new_tonight | pending | evt_0023 | Proposed only; no photos, no approval |
+| 214 guest note | new_tonight | pending | evt_0026 | Note needs review; no credit is approved |
+| 309 OTA name check | still_open | pending | evt_0006 | No outcome recorded |
+| Breakfast complaint | still_open | pending | evt_0015 | As on 29 May |
+| 301 guest unwell | still_open | pending | evt_0016 | No update recorded |
+| 230 deposit waived | new_tonight | fyi | evt_0025 | Do not charge a deposit |
+| 117 parcel | new_tonight | fyi | evt_0022 | Collection not recorded |
+| 108 check-in | new_tonight | fyi | evt_0020 | - |
+| 305 noise | new_tonight | fyi | evt_0021 | Resolved |
+| Wifi complaint | still_open | fyi | prose wifi | As on 29 May |
+| Coffee machine | still_open | fyi | prose coffee | - |
+| 215 corridor leak | resolved_earlier | fyi | evt_0008, prose 215, evt_0013 | - |
+
+The tests compare thread, state, priority, evidence and flags. They do not compare exact wording.
+
+## Bruno collection
+
+Format: OpenCollection YAML in `bruno/`. Bruno's documentation says the `.bru` format is deprecated and
+YAML is the default for new collections.
+
+What was checked on 2026-12-31:
+
+- The documentation describes saved response examples but does not show their YAML syntax.
+- The source of `@usebruno/filestore` 0.15.0 writes them as an `examples` list in the request file, each
+  with `request` and `response`. The body is stored as raw text, so malformed JSON should be storable.
+  This has not been tested yet. If it fails, malformed JSON becomes a separate request with a text body.
+- `@usebruno/cli` 4.4.0 reads examples from the request file. That it does not execute them still has to
+  be confirmed by a run.
+
+Each case is its own request with one saved example, because assertions differ per status code.
+
+| Case | Expected status | How it is triggered |
+| --- | --- | --- |
+| 29 May | 200 | Normal local service |
+| 30 May | 200 | Normal local service |
+| Empty feed | 200 | Normal local service |
+| Malformed JSON | 400 | Normal local service |
+| Invalid morningDate | 400 | Normal local service |
+| Invalid timestamp | 400 | Normal local service |
+| Wrong field type | 400 | Normal local service |
+| Model failure | 502 | Local start command with a failing fake client |
+| Rate limit | 429 | Local start command with a low limit |
+
+The last two carry a tag, so the normal and production runs leave them out. Their descriptions say how
+they were triggered. The service has no header or parameter that forces a failure.
