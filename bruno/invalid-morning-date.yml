@@ -41,3 +41,6 @@ runtime:
     - expression: res.body.error.fields[0].field
       operator: eq
       value: "morningDate"
+    - expression: res.body.error.fields[0].problem
+      operator: contains
+      value: "is a date that does not exist"

@@ -51,3 +51,6 @@ runtime:
     - expression: res.body.error.fields[0].field
       operator: eq
       value: "events.0.room"
+    - expression: res.body.error.fields[0].problem
+      operator: contains
+      value: "has the wrong type; it must be text or null"
