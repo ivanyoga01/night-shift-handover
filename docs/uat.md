@@ -24,6 +24,8 @@ Steps 11, 13 and 15 need the local service; the README will list the commands.
 | 14 | Generate 30 May twice | The same facts, priorities and proposed actions appear | | | | |
 | 15 | Open an item whose source contains HTML, using the documented test feed | The tags appear as plain text and nothing runs | | | | |
 | 16 | Run the sample `curl` against the public URL | A handover for the requested morning is returned | | | | |
+| 17 | On 30 May, read the passport item | All four rooms are overdue. The deadline for 207, 210 and 211 is called the latest possible one, because their check-in times are not recorded | | | | |
+| 18 | On 29 May, read the items for passports, room 205 and room 301 | No 48-hour deadline is mentioned. Room 205 is in the act group. Room 301 is pending and says no follow-up is recorded | | | | |
 
 ## Overall decision
 
