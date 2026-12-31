@@ -3,7 +3,7 @@ import type { EventEmitter } from 'node:events';
 import type { Express } from 'express';
 import { logger } from './logger.js';
 
-// Render sends SIGKILL 30 seconds after SIGTERM, so stop before that and still write a log line.
+// Hosts for containers often send SIGKILL 30 seconds after SIGTERM, so stop before that and still write a log line.
 const SHUTDOWN_LIMIT_MS = 25_000;
 
 export const startServer = (app: Express, port: number, signals: Pick<EventEmitter, 'once'> = process): Promise<Server> =>
