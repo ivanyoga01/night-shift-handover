@@ -9,7 +9,7 @@ export interface RequestContext {
   trace: Trace;
 }
 
-const ROUTES = new Set(['/handover']);
+const ROUTES = new Set(['/', '/app.js', '/style.css', '/sample/events.json', '/sample/night-logs.md', '/handover']);
 
 export const contextOf = (res: Response): RequestContext => res.locals.context as RequestContext;
 export const elapsed = (since: number): number => Math.round(performance.now() - since);

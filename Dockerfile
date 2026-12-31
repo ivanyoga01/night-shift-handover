@@ -17,6 +17,8 @@ WORKDIR /app
 COPY package.json ./
 COPY --from=dependencies /app/node_modules ./node_modules
 COPY --from=build /app/dist ./dist
+COPY public ./public
+COPY docs/assessment/data ./docs/assessment/data
 USER node
 EXPOSE 3000
 # node directly, not npm, so that SIGTERM reaches the service.

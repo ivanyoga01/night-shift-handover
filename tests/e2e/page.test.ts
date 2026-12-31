@@ -70,7 +70,7 @@ describe('page', () => {
     expect(details.open).toBe(false);
     expect(details.querySelector('summary')!.textContent).toMatch(/original text/i);
     expect(details.textContent).toMatch(/Original text/);
-    expect(details.textContent).toMatch(/prose/);
+    expect(details.textContent).toMatch(/log_2026-05-28_\d+/);
     expect(details.querySelector('blockquote')!.textContent).toContain('208 房的客人刚才下来说房间的保险箱打不开了');
   });
 
