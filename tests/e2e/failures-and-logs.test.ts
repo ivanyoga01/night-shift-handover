@@ -28,7 +28,8 @@ describe('model failures', () => {
     const res = await send(gemini(create));
     expect(res.status).toBe(502);
     expect(res.body.error).toMatchObject({ code, retry, requestId: res.headers['x-request-id'] });
-    expect(res.body.error.message).toMatch(/try|retry/i);
+    // The advice is in one place, so that a page can show it once.
+    expect(res.body.error.message).not.toMatch(/try/i);
     expect(res.body).not.toHaveProperty('items');
     expect(res.text).not.toMatch(/KEY-abc123|door ajar|stack/);
 

@@ -54,18 +54,24 @@ describe('page', () => {
     const act = page.document.querySelector('.act')!;
     expect(act.querySelectorAll('.item')).toHaveLength(7);
     expect(act.textContent).toMatch(/Still open/);
-    const aircon = [...act.querySelectorAll('.item')].find((i) => /Room 112/.test(i.textContent!))!;
-    expect(aircon.querySelector('.action')!.textContent).toBe('Follow up the repair.');
-    expect(aircon.querySelector('.where')!.textContent).toBe('Room 112, aircon');
-    // The action is shown once, not again inside the text.
-    expect(aircon.textContent!.match(/Follow up the repair/g)).toHaveLength(1);
+    const aircon = [...act.querySelectorAll('.item')].find((i) => /112: /.test(i.textContent!))!;
+    // Shown once, not again inside the text.
+    expect(aircon.textContent!.match(/Confirm the aircon repair visit/g)).toHaveLength(1);
+    const headings = [...act.querySelectorAll('.item h4')].map((h) => h.textContent);
+    expect(headings).toEqual(expect.arrayContaining([
+      '112: Confirm the aircon repair visit today',
+      '204, 207, 210, 211: Scan and submit the passports',
+      '208: Get the room safe opened and find the guest',
+      '312: Check the disputed no-show charge',
+    ]));
+    for (const heading of headings) expect(heading).toMatch(/^\d+(, \d+)*: \S+ \S+/);
   });
 
   it('opens the original text of an item with its ID, also in Chinese', async () => {
     await open();
     await page.submit();
     await page.settled();
-    const safe = [...page.document.querySelectorAll('.item')].find((i) => /Room 208/.test(i.textContent!))!;
+    const safe = [...page.document.querySelectorAll('.item')].find((i) => /208: /.test(i.textContent!))!;
     const details = safe.querySelector('details')!;
     expect(details.open).toBe(false);
     expect(details.querySelector('summary')!.textContent).toMatch(/original text/i);
@@ -126,6 +132,9 @@ describe('page', () => {
     expect(text('[role="alert"]')).toMatch(/Request ID: [0-9a-f-]{36}/);
     expect(page.document.querySelectorAll('.item')).toHaveLength(0);
 
+    // The button already says it.
+    expect(text('[role="alert"]').match(/try|retry/gi)).toEqual(['Try']);
+
     page.fetch = async () => new Response(JSON.stringify({ morningDate: '2026-05-30', items: [], sources: {}, warnings: ['Recovered.'] }), { status: 200 });
     page.byRole('button', /try again/i).click();
     await page.settled();
@@ -146,8 +155,8 @@ describe('page', () => {
 
   it.each([
     ['no', 400, /retrying does not help/i, false],
-    ['later', 502, /try again later/i, true],
-    ['now', 502, /try again/i, true],
+    ['later', 502, /does not help yet/i, true],
+    ['now', 502, /something failed/i, true],
   ])('says whether retrying helps: %s', async (retry, status, words, button) => {
     await open();
     const { fetch: real } = page;
@@ -189,7 +198,7 @@ describe('reading time', () => {
     await page.settled();
     const act = page.document.querySelector('.act')!;
     act.querySelectorAll('details').forEach((d) => { d.remove(); });
-    const parts = [...act.querySelectorAll('h2, h3, .where, .action, .fact')].map((e) => e.textContent!);
+    const parts = [...act.querySelectorAll('h2, h3, h4, .fact')].map((e) => e.textContent!);
     const words = parts.join(' ').split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
     // 238 words a minute is the average for adults reading English silently (Brysbaert, 2019).
     expect((words / 238) * 60, `${words} words`).toBeLessThanOrEqual(60);

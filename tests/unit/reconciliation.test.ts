@@ -206,14 +206,34 @@ describe('reconciliation on an invented feed', () => {
   it('says once that a visit is due, and keeps the sentence with the plan in the flags', async () => {
     // 2 February 2027 is a Tuesday.
     const { items } = await run([ev(DAY1, 'maintenance', '401', 'Aircon part arrived. Repair scheduled Tuesday.', 'unresolved')], '2027-02-02');
-    expect(items[0]!.text).toMatch(/Visit due today, 2 Feb\./);
+    expect(items[0]!.text).toMatch(/Due today, 2 Feb\./);
     expect(items[0]!.text).not.toMatch(/scheduled/);
     expect(items[0]!.flags.join()).toContain('Repair scheduled Tuesday.');
   });
 
   it('writes the night of an older fact with both dates, also across months', async () => {
     const events = [ev('2027-01-31T23:30', 'maintenance', '401', 'Aircon not cooling.', 'unresolved')];
-    expect((await run(events, '2027-02-02')).items[0]!.text).toContain('(31 Jan–1 Feb)');
-    expect((await run([ev(DAY1, 'maintenance', '401', 'Aircon not cooling.', 'unresolved')], '2027-02-03')).items[0]!.text).toContain('(1–2 Feb)');
+    expect((await run(events, '2027-02-02')).items[0]!.text).toContain('(reported overnight 31 Jan–1 Feb)');
+    expect((await run([ev(DAY1, 'maintenance', '401', 'Aircon not cooling.', 'unresolved')], '2027-02-03')).items[0]!.text).toContain('(reported overnight 1–2 Feb)');
+  });
+
+  // The heading is all that a hurried reader sees, so it names the room and the object.
+  it.each<[string, string, string, string]>([
+    ['maintenance', 'Aircon not cooling.', 'unresolved', '431: Follow up the aircon repair.'],
+    ['maintenance', 'Aircon part arrived. Repair scheduled Tuesday.', 'unresolved', '431: Confirm the aircon repair visit today.'],
+    ['facilities', 'Leak under the sink.', 'unresolved', '431: Follow up the leak repair.'],
+    ['compliance', 'Passport of the guest not yet scanned for immigration.', 'pending', '431: Scan and submit the passport.'],
+    ['maintenance', 'Guest stuck in the lift.', 'unresolved', '431: Free the trapped person now.'],
+    ['incident', 'Smell of gas, guests evacuated.', 'unresolved', '431: Check the danger now and make sure everyone is safe.'],
+    ['maintenance', 'Tap broken.', 'unresolved', '431: Follow up the maintenance entry.'],
+  ])('starts %s "%s" (%s) with a heading that makes sense alone', async (type, description, status, heading) => {
+    const { items } = await run([ev(DAY1, type, '431', description, status)], '2027-02-02');
+    expect(items[0]!.text.startsWith(heading), items[0]!.text).toBe(true);
+    expect(items[0]!.action).toBe(heading.slice('431: '.length));
+  });
+
+  it('asks whether a visit took place when its day has passed', async () => {
+    const { items } = await run([ev(DAY1, 'maintenance', '431', 'Aircon part arrived. Repair scheduled Tuesday.', 'unresolved')], '2027-02-04');
+    expect(items[0]!.action).toBe('Check whether the aircon repair visit took place.');
   });
 });
