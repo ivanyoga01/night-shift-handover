@@ -30,15 +30,20 @@ On macOS and Linux write `curl` instead of `curl.exe`. For the other morning, us
 
 ## Run it
 
-You need Node 22 or later.
+You need Node 22.
 
 ```sh
 npm ci
 cp .env.example .env
+```
+
+Put your own Gemini key and model name in `.env`, for example `gemini-3.5-flash-lite`. Then start the service:
+
+```sh
 npm run dev
 ```
 
-Put your own Gemini key and model name in `.env`. Open http://localhost:3000, choose a morning and select
+Open http://localhost:3000, choose a morning and select
 "Show handover".
 
 Without a key:
@@ -145,7 +150,10 @@ The service runs on Vercel, on the free Hobby plan, and every push to `main` is 
 
 ## Documents
 
+- [AGENTS.md](AGENTS.md): instructions for AI agents, with the binding rules in [docs/rules.md](docs/rules.md).
 - [DECISIONS.md](DECISIONS.md): choices, checks and limits.
 - [docs/prd.md](docs/prd.md): requirements and rules found in the data.
 - [docs/test-plan.md](docs/test-plan.md): expected results, written before the code.
+- [docs/uat.md](docs/uat.md): acceptance test, done by a person.
+- [docs/time-log.md](docs/time-log.md): when the work was done.
 - [docs/walkthrough](docs/walkthrough): what was built and checked in each stage.

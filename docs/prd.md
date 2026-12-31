@@ -155,6 +155,6 @@ evt_0026 sit out of sequence, so code must sort by timestamp and never trust arr
 
 - Database, accounts, editing, notifications and multi-hotel dashboards.
 - IANA timezone names. The sample uses fixed offsets such as `+08:00`; anything else returns 400.
-- Uploading a feed in the browser. The page uses the sample feed; other feeds go through the API.
+- Uploading a file in the browser. The page uses the sample or JSON that is pasted in.
 - Model extraction for structured events. Their threads use fields, room numbers and topic keywords,
   so unusual wording may produce separate items instead of one thread.
