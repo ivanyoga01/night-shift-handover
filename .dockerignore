@@ -1,0 +1,7 @@
+# Only what the image needs. Everything else, including .env, never reaches the build.
+*
+!package.json
+!package-lock.json
+!tsconfig.json
+!tsconfig.build.json
+!src
