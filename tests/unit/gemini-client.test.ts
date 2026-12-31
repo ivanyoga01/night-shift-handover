@@ -12,7 +12,7 @@ describe('Gemini client', () => {
     const create = vi.fn<CreateInteraction>(async () => reply(JSON.stringify(good)));
     expect(await client(create).extract(sections)).toEqual(good);
     const [params] = create.mock.calls[0]!;
-    expect(params).toMatchObject({ model: 'test-model', store: false, response_format: { type: 'text', mime_type: 'application/json' } });
+    expect(params).toMatchObject({ model: 'test-model', store: false, generation_config: { seed: expect.any(Number) }, response_format: { type: 'text', mime_type: 'application/json' } });
     expect(params.input).toContain('Tap broken in 401.');
     expect(params.system_instruction).not.toContain('Tap broken');
   });
