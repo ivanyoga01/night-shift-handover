@@ -1,66 +1,60 @@
-import type { Entry, ProseFact, ProseSection } from '../common/types.js';
-import { addDays, formatDate, parseDayMonth, weekdayOf } from './night-window.js';
+import type { ProseSection } from '../common/types.js';
+import { hasShiftWord, isPlainDateLine, placeShift, readShiftDate, type ShiftDate } from './log-dates.js';
 
-const headingMorning = (heading: string, near: string): string | null => {
-  const morning = /\bmorning\b(.*)/i.exec(heading)?.[1];
-  const explicit = morning && (/\d{4}-\d{2}-\d{2}/.exec(morning)?.[0] ?? parseDayMonth(morning, near));
-  if (explicit) return explicit;
-  const night = /\bnight\b(.*)/i.exec(heading)?.[1];
-  const evening = night && (/\d{4}-\d{2}-\d{2}/.exec(night)?.[0] ?? parseDayMonth(night, near));
-  return evening ? addDays(evening, 1) : null;
+interface Block {
+  heading: string;
+  level: number;
+  date: ShiftDate | null;
+  lines: string[];
+}
+
+const BOLD_LEVEL = 7;
+const PLAIN_LEVEL = 8;
+
+const headingLevel = (line: string): number | null => {
+  const hashes = /^(#{1,6})\s+\S/.exec(line)?.[1];
+  if (hashes) return hashes.length;
+  if (/^\s*(\*\*|__)[^*_]+\1\s*:?\s*$/.test(line)) return BOLD_LEVEL;
+  return isPlainDateLine(line) ? PLAIN_LEVEL : null;
 };
 
-/** Splits the log into dated shifts and drops shifts after the requested morning. */
+const isBlank = (line: string) => !line.trim() || /^\s*(-{3,}|\*{3,}|_{3,})\s*$/.test(line);
+
+/** Splits the log into shifts and leaves out shifts that are clearly after the requested morning. */
 export const splitProse = (prose: string, morningDate: string) => {
-  const sections: ProseSection[] = [];
-  const warnings: string[] = [];
-  const parts = prose.replace(/\r\n/g, '\n').split(/^(?=#{1,6} )/m);
-  for (const part of parts) {
-    const [first = '', ...rest] = part.split('\n');
-    const isHeading = /^#{1,6} /.test(first);
-    const text = (isHeading ? rest : [first, ...rest]).join('\n');
-    const content = text.split('\n').filter((line) => line.trim() && !/^\s*(>|-{3,}\s*$)/.test(line));
-    if (content.length === 0) continue;
+  const blocks: Block[] = [{ heading: '', level: 0, date: null, lines: [] }];
+  for (const line of prose.replace(/\r\n?/g, '\n').split('\n')) {
+    const current = blocks.at(-1)!;
+    const level = headingLevel(line);
+    if (level === null) { current.lines.push(line); continue; }
 
-    const morning = isHeading ? headingMorning(first, morningDate) : null;
-    if (!morning) {
-      warnings.push('Part of the free-text log has no readable shift date, so it is not included. Read the original log.');
-      continue;
-    }
-    if (morning > morningDate) continue;
-
-    const weekday = /\bmorning\s+(mon|tue|wed|thu|fri|sat|sun)/i.exec(first)?.[1]?.toLowerCase();
-    if (weekday && !weekdayOf(morning).startsWith(weekday)) {
-      warnings.push(`The free-text log heading for ${formatDate(morning)} names a weekday that does not match the date.`);
-    }
-    sections.push({ morning, text });
+    const date = readShiftDate(line, morningDate);
+    const deeper = current.date !== null && level > current.level;
+    // Under a dated night, a deeper heading needs a shift word or a bare date to start another night.
+    const startsNight = date !== null && (!deeper || hasShiftWord(line) || isPlainDateLine(line.replace(/[#*_]/g, '')));
+    // A bold line without a date is a subheading in practice, also under a bold night heading.
+    const startsUnknown = date === null && level < BOLD_LEVEL && !deeper;
+    if (startsNight || startsUnknown) blocks.push({ heading: line, level, date, lines: [] });
+    else current.lines.push(line);
   }
-  return { sections, warnings };
-};
 
-/** Turns facts into entries. A fact whose quote is not in the log is dropped, never repaired. */
-export const factsToEntries = (facts: ProseFact[], sections: ProseSection[]) => {
   const warnings: string[] = [];
-  const located = facts.flatMap((fact) => {
-    const section = sections.find((s) => fact.quote.trim() !== '' && s.text.includes(fact.quote));
-    if (section) return [{ fact, section, position: section.text.indexOf(fact.quote) }];
-    warnings.push('A statement was removed because its quote is not in the free-text log. Read the original log.');
-    return [];
+  const sections: ProseSection[] = [];
+  const firstDated = blocks.findIndex((b) => b.date !== null);
+  blocks.forEach((block, index) => {
+    // Before the first night, a quoted paragraph introduces the document and is not a log entry.
+    const lines = index < firstDated || firstDated < 0 ? block.lines.filter((l) => !/^\s*>/.test(l)) : block.lines;
+    if (lines.every(isBlank)) return;
+    const place = block.date && placeShift(block.date.candidates, morningDate);
+    if (block.date && !place) return;
+    if (block.date?.weekdayMismatch) warnings.push('A heading in the free-text log names a weekday that does not match its date.');
+    sections.push({
+      id: sections.length + 1,
+      heading: block.heading,
+      text: lines.join('\n'),
+      morning: place?.morning ?? null,
+      dateNote: place?.dateNote ?? null,
+    });
   });
-  located.sort((a, b) => a.section.morning.localeCompare(b.section.morning) || a.position - b.position);
-  const entries = located.map(({ fact, section }, index): Entry => ({
-    sourceId: `log_${section.morning}_${index + 1}`,
-    sourceText: fact.quote,
-    statement: fact.summary,
-    at: null,
-    morning: section.morning,
-    topic: fact.topic,
-    rooms: fact.rooms,
-    guest: null,
-    status: fact.status,
-    rawStatus: null,
-    nextDayDeparture: fact.nextDayDeparture,
-    signals: fact.signals,
-  }));
-  return { entries, warnings };
+  return { sections, warnings };
 };

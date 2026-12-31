@@ -8,7 +8,9 @@ export const TOPICS = [
 ] as const;
 export type Topic = (typeof TOPICS)[number];
 
-export const SIGNALS = ['guest_blocked', 'disputed', 'billing_in_doubt', 'low_impact'] as const;
+export const SIGNALS = [
+  'danger', 'trapped', 'ongoing_damage', 'urgent_request', 'guest_blocked', 'disputed', 'billing_in_doubt', 'low_impact',
+] as const;
 export type Signal = (typeof SIGNALS)[number];
 
 /** `unconfirmed` means the writer only assumed that the matter was over. */
@@ -32,12 +34,18 @@ export interface HandoverRequest {
 }
 
 export interface ProseSection {
-  morning: string;
+  id: number;
+  heading: string;
   text: string;
+  /** Null when no date could be read. */
+  morning: string | null;
+  /** Set when the date can mean two nights. */
+  dateNote: string | null;
 }
 
 /** What the model may say about one passage. It never decides priority or state. */
 export interface ProseFact {
+  section: number;
   quote: string;
   summary: string;
   topic: Topic;
@@ -49,7 +57,8 @@ export interface ProseFact {
 }
 
 export interface ModelClient {
-  extractFacts(sections: ProseSection[]): Promise<ProseFact[]>;
+  /** The output is untrusted until it has passed the grounding check. */
+  extract(sections: ProseSection[]): Promise<unknown>;
 }
 
 /** One event or one prose passage in the same shape. */
@@ -60,6 +69,12 @@ export interface Entry {
   /** Prose has no time of its own, only a shift. */
   at: number | null;
   morning: string;
+  /** The log gives no date. `morning` is then only a placeholder. */
+  undated: boolean;
+  dateNote: string | null;
+  /** The passage could not be summarised, so only its source is shown. */
+  unread: boolean;
+  eventType: string | null;
   topic: Topic;
   rooms: string[];
   guest: string | null;
