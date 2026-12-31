@@ -108,6 +108,12 @@ evt_0026 sit out of sequence, so code must sort by timestamp and never trust arr
 - **Deadlines.** A deadline rule applies only when an entry inside the visible history states it. It counts
   from the recorded check-in. Without one, it counts from the first entry that lists the case, and the
   text calls the result the latest possible deadline.
+- **Emergencies.** An open thread is `act` when an entry reports danger to people, a trapped person or serious
+  ongoing damage.
+- **Urgent requests.** An open thread is `act` when the writer asks for action first thing or urgently.
+- **Resolution in other words.** A general problem is closed by a later entry in the same room only when one text names
+  everything the other names. If the match is weaker, the problem stays open, says that the later entry may have
+  resolved it and lists that entry in `refs`.
 - **Billing.** An open thread is `act` when an entry asks to settle it before the guest is billed further.
 - **Guest wellbeing.** An open incident is `pending` unless another rule makes it `act`, and the text says
   when no follow-up is recorded.
@@ -120,13 +126,23 @@ evt_0026 sit out of sequence, so code must sort by timestamp and never trust arr
   down. With prose present, a model failure returns 502.
 - History exists but the requested shift has no entries: carry open items over and warn.
 - Prose dated after the requested morning: excluded before the model is called.
-- Prose heading that cannot be dated: do not guess; warn.
+- Log headings: common date formats in English, Indonesian and Chinese are read by code, with or without `#` or bold.
+  A subheading belongs to the night above it.
+- Other headings: the model may propose a date with a verbatim quote. Code accepts it only when the quote is in the
+  log, holds the day number, and the date is within 31 days of the requested morning.
+- One date without a word for night or morning: it can mean two nights. The later one is used, or the requested
+  morning when the later one is after it, and the item says so.
+- No date at all: do not guess and do not drop. The entries become items flagged "Undated", with a warning. Open ones
+  are `still_open` and resolved ones `resolved_earlier`, because nothing shows that they are from tonight. They never
+  close, reopen or join a dated thread.
 - Impossible dates such as 2026-02-30, and timestamps without an offset: 400.
 - Duplicate event IDs: keep both entries under distinct source IDs and warn.
 - Unknown `status` text: treat as open and warn.
 - Body over the size limit: 413. Too many requests: 429, counted per real client IP. Only the
   known deployment proxy is trusted, so a client cannot choose its own IP with a forwarded header.
-- A model quote that is not in the source: reject the fact, warn, and show the uncovered log text.
+- A model quote that is not in the source: reject the fact, warn, and show the uncovered log line as an item.
+- A log line that the model leaves out: shown as a `pending` item that points to the source, or `act` when code
+  recognises an emergency in it. A skipped sentence in a covered line becomes a warning.
 - HTML in source text: returned verbatim in JSON, shown as plain text in the browser.
 
 ## What we skip
