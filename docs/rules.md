@@ -10,6 +10,7 @@
 - Services are pure where possible. The model client is passed in, never imported by the logic.
 - Errors go through `HttpError` and the central handler. Success responses have no envelope.
 - Code decides windows, threads, states, priorities and flags. The model only extracts facts from prose.
+- Do not call the model when there is no prose to read.
 - Never write rules for a specific room, guest or event ID from the sample.
 
 ## Grounding
@@ -37,6 +38,7 @@
   hold request bodies, guest names, descriptions, quotes, prompts, model output or headers.
 - Error responses do not include stack traces or input text.
 - The browser inserts data with `textContent`, never `innerHTML`.
+- Trust only the known deployment proxy, set by `TRUST_PROXY_HOPS`. Never trust every forwarded header.
 - No request header or parameter may switch on a test mode.
 
 ## Git
