@@ -1,0 +1,53 @@
+info:
+  name: Invalid timestamp
+  type: http
+  seq: 6
+
+http:
+  method: POST
+  url: "{{baseUrl}}/handover"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "hotel": {
+          "id": "lumen-sg",
+          "name": "Lumen Boutique Hotel",
+          "timezone": "+08:00"
+        },
+        "events": [
+          {
+            "id": "evt_0001",
+            "timestamp": "2026-05-26T01:15:00",
+            "type": "maintenance",
+            "room": "112",
+            "guest": null,
+            "description": "Aircon not cooling.",
+            "status": "unresolved"
+          }
+        ],
+        "proseText": "",
+        "morningDate": "2026-05-30"
+      }
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "400"
+    - expression: res.body.error.code
+      operator: eq
+      value: "INVALID_REQUEST"
+    - expression: res.body.error.retry
+      operator: eq
+      value: "no"
+    - expression: res.body.error.requestId
+      operator: isDefined
+    - expression: res.headers['x-request-id']
+      operator: isDefined
+    - expression: res.body.error.fields[0].field
+      operator: eq
+      value: "events.0.timestamp"

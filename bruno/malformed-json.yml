@@ -1,0 +1,31 @@
+info:
+  name: Malformed JSON
+  type: http
+  seq: 4
+
+http:
+  method: POST
+  url: "{{baseUrl}}/handover"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {"hotel":
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "400"
+    - expression: res.body.error.code
+      operator: eq
+      value: "MALFORMED_JSON"
+    - expression: res.body.error.retry
+      operator: eq
+      value: "no"
+    - expression: res.body.error.requestId
+      operator: isDefined
+    - expression: res.headers['x-request-id']
+      operator: isDefined

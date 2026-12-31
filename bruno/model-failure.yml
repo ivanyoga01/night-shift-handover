@@ -1,0 +1,45 @@
+info:
+  name: Model failure (local only)
+  type: http
+  seq: 8
+  tags:
+    - local-fault
+
+http:
+  method: POST
+  url: "{{baseUrl}}/handover"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "hotel": {
+          "id": "lumen-sg",
+          "name": "Lumen Boutique Hotel",
+          "timezone": "+08:00"
+        },
+        "events": [],
+        "proseText": "## Night of 29 May\n- Tap dripping in 401.",
+        "morningDate": "2026-05-30"
+      }
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "502"
+    - expression: res.body.error.code
+      operator: eq
+      value: "MODEL_UNAVAILABLE"
+    - expression: res.body.error.retry
+      operator: eq
+      value: "now"
+    - expression: res.body.error.requestId
+      operator: isDefined
+    - expression: res.headers['x-request-id']
+      operator: isDefined
+
+docs: |-
+  Needs `npm run start:fail`, which uses a fake model that always fails. Never run it against production.
