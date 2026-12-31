@@ -128,6 +128,7 @@ evt_0026 sit out of sequence, so code must sort by timestamp and never trust arr
 - Empty `events` and empty `proseText`: 200 with a warning and no items.
 - Empty `proseText`: the model is not called, so structured events still give a handover when Gemini is
   down. With prose present, a model failure returns 502 with a code for the kind of failure and `retry`: `now`, `later` or `no`.
+  A 5xx answer or a network error is first tried once more, within the same time limit.
 - History exists but the requested shift has no entries: carry open items over and warn.
 - Prose dated after the requested morning: excluded before the model is called.
 - Log headings: common date formats in English, Indonesian and Chinese are read by code, with or without `#` or bold.

@@ -57,3 +57,16 @@ Gemini calls: 2, one for `check:live` and one for the examples.
 - Nothing is deployed. The CDN, the forwarded header and Gemini from Vercel can only be checked after the deployment.
 - The `Production` environment has a placeholder URL until then.
 - Reading time for the `act` items of 30 May is calculated at about 60 seconds (238 words), not measured with a person.
+
+## After the review
+
+Two fixes from Ivan's UAT, tests first:
+
+- **One retry.** A 5xx answer or a network error from Gemini is tried once more after one second, within `MODEL_TIMEOUT_MS`. Checked
+  with the real SDK against a local server: 503 and a dropped connection gave 2 requests, 429 and 403 gave 1.
+- **Resolved tonight.** The page shows one line above the `act` items, such as "Resolved tonight: 215, leak". It uses the state
+  `newly_resolved`. Priority, place and API response are unchanged, so the Bruno examples are too.
+
+The waiting text on the page still mentioned a minute for the first request, which came from Render. It now says "a little longer".
+
+Afterwards: 139 unit and 201 e2e tests passed, and the Bruno collection passed 88 of 88 assertions. No Gemini calls.

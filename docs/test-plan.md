@@ -27,8 +27,8 @@ Requirement IDs are defined in [prd.md](prd.md). UAT step numbers refer to [uat.
 | R13 | - | Timeout, API error, quota, rejected key and invalid output each return 502 with their own code; with empty prose the model is not called and events still return 200 | 11 | Model failure |
 | R14 | Small talk cannot hide a number or an emergency | Injection in an event and in the log changes no other item | 10 | 30 May |
 | R15 | Cache key; priority is a pure function | Same request twice gives the same result | 14 | - |
-| R16 | - | The page script in a simulated DOM: choose, open source | 1, 5 | - |
-| R17 | - | The same: loading, error, retry | 11, 12 | - |
+| R16 | - | The page script in a simulated DOM: choose, open source, line with what was resolved tonight | 1, 5 | - |
+| R17 | One second attempt, only for 5xx and network errors, within one time limit | The same: loading, error, retry | 11, 12 | - |
 | R18 | - | HTML and scripts are shown as text and do not run | 15 | - |
 | R19 | - | Logs have request ID, hotel, night, counts, durations and reasons, and no guest data | - | - |
 | R20 | Reconciliation on invented rooms and dates | Invented small feed | - | - |

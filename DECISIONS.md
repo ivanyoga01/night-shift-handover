@@ -38,6 +38,11 @@ The model only extracts facts. Code decides dates, threads, states, priorities a
 - Every line of the log must be covered. What the model leaves out is shown as an item that points to the source.
 - Output without a usable shape, a timeout or an API error returns 502, and the error says whether retrying helps.
 
+At first the service never repeated a call, because each one can count against the daily quota. In Ivan's test Gemini answered 503
+on a real request, and the user saw an error that was over a moment later. Now a 5xx answer or a network error is tried once more after
+one second. A quota error, a rejected key, a timeout and invalid output are not, because a second call would not help or would
+only cost more. Both attempts share `MODEL_TIMEOUT_MS`, and the log line of the request has `modelAttempts`.
+
 The limit of these checks: they prove that the evidence exists and that numbers match. They do not prove that a
 translation or summary is right, so the original text is always in `sources`.
 
